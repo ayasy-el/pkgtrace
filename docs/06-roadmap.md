@@ -1,25 +1,38 @@
-# Implementation roadmap
-Estimates intentionally omitted until a baseline prototype exists. Each milestone requires tests and documentation before merge.
+# Release roadmap
 
-| ID | Work | Depends on | Acceptance |
-|---|---|---|---|
-| P0 | Bootstrap Go module, CLI skeleton, CI, fixtures | none | build/test/lint clean; help and version work |
-| P1 | Canonical model, runner, registry, output | P0 | fake adapters; deterministic JSON/TSV; cancellation |
-| P2 | Pacman inventory and ownership | P1 | native vs foreign; paths, scopes, unknown evidence tested |
-| P3 | Inspect/list/search/sources | P2 | exact and typo search, filters, ambiguity, partial coverage |
-| P4 | Pacman graph and deps/why/trace/orphans | P2,P3 | graph acceptance cases; native orphan parity |
-| P5 | Flatpak, AppImage, manual detectors | P3 | safe bounded scans, user/system scopes, no execution |
-| P6 | Release v0.1 | P4,P5 | Arch integration, docs, release artifacts, checksums |
-| P7 | uv/pipx/npm/cargo/go adapters | P6 | fixture + integration per adapter, honest coverage |
-| P8 | fzf, duplicates, PATH precedence | P6 | selection/cancel, shadowed binaries, no mandatory fzf |
-| P9 | additional managers and dependency types | P7 | capability matrix and graph semantics maintained |
-| P10 | v1.0 stabilization | P8,P9 | stable contract, compatibility policy, release checklist |
+## Shipped
 
-## First vertical slice
-Implement `pkgtrace inspect /usr/bin/bash` on Arch using native ownership, then inventory and fuzzy search, then graph. Do not build all adapters before proving end-to-end output.
+| Release | Scope |
+|---|---|
+| v0.1 | Pacman ownership, inventory, and dependency graph. Flatpak, AppImage, and unmanaged discovery. Fuzzy search, optional fzf, duplicate candidates, PATH precedence, and Linux amd64/arm64 artifacts. |
+| v0.2 | AUR catalog and local checkout evidence, split-package support, terminal aliases and colors, command-specific help, and Pacman install-reason parity. |
 
-## Pull request boundaries
-One adapter or feature per PR; include fixtures, unit tests, documentation, and error behavior. No speculative framework or database. Agent-friendly tasks: read CLI contract and model first; do not change public schema without ADR; run checks and report gaps.
+## v0.3 release scope and verification
 
-## Definition of done
-Acceptance cases pass, read-only behavior verified, unsupported cases documented, help/man page updated, JSON schema compatibility checked, no secrets or machine-specific paths in fixtures, reviewer can reproduce tests.
+v0.3 extends inventory to Python CLI tools managed by uv and pipx. The [upstream audit](09-upstream-audit.md) records the source review, host baseline, and decisions behind this scope.
+
+| Order | Work | Acceptance |
+|---|---|---|
+| 1 | uv and pipx inventory | Add a small internal detector contract at the first new adapter. Return normalized records plus coverage for `list`, `search`, `inspect`, and `sources`. Test installed metadata, configured locations, missing managers, and damaged environments. Verify that reading metadata does not run discovered entry points or perform maintenance. |
+| 2 | Exact executable ownership for Python tools | Inspect by name, canonical ID, or executable path. Keep separate records when uv and pipx install the same tool. Test a shadowed binary, a moved environment, a broken symlink, and an injected pipx package with an exposed entry point. Keep launcher and resolved-target evidence separate. |
+| 3 | Operation-specific Pacman work | Profile local DB scan, sync DB lookup, and graph construction separately. Reduce work for exact ownership and direct `deps` when repository data is unnecessary. Verify owner, reason, and provider parity against native tools. Re-run the 150 ms warm p95 exact-lookup target and record the measured gap. Preserve static builds and avoid requiring another system utility. |
+| 4 | Portable coverage and output contracts | Distinguish inaccessible default roots from explicit roots and test `--strict` plus verbose and JSON reporting. Check an AppImage renamed without its suffix, a wrapper desktop entry, and malformed launcher data. Add fixed CLI contract tests for typed JSON, TSV, and terminal versus pipe rendering. |
+| 5 | Release verification | Run unit, race, fuzz, lint, and vulnerability checks. Smoke test Pacman on desktop Arch and in a disposable Arch container. Exercise uv and pipx with preinstalled fixture tools. Verify reproducible Linux amd64/arm64 archives, checksums, and SBOMs. Update the man page, compatibility notes, and changelog. |
+
+The Python adapters cover installed CLI tools managed by uv and pipx. Python environment graphs, dependency resolution, and package installation remain outside this milestone.
+
+The core v0.3 features and release archives were verified on the Arch host and in a disposable Arch container. The Python fixtures cover damaged metadata, stale executable paths, a broken symlink, an injected package, and PATH shadowing. The [release checklist](release.md) records the measured exact-lookup gap. Profiling the remaining sync database overhead continues after v0.3.
+
+## Later releases
+
+- Add npm, Cargo, and Go inventory with the same ownership and coverage rules.
+- Extend AUR discovery to configured cache roots. Test stale checkouts, version freshness, and catalog matches independently of installation provenance.
+- Evaluate a shared column registry and shell completion after the v0.3 output contracts are covered by tests.
+- Add managers and dependency types after documenting their native semantics and testing their coverage.
+- Stabilize the CLI and JSON schema for v1.0, with a documented compatibility and deprecation policy.
+
+## Contribution and release checks
+
+Keep each pull request focused on one adapter or feature. Include fixtures, error cases, and documentation. Record public schema changes in the architecture decisions.
+
+Before declaring a release ready, verify the acceptance cases, read-only behavior, help and man page, JSON compatibility, and artifacts. Use synthetic fixture data and follow the [release checklist](release.md).

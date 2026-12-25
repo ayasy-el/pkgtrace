@@ -4,10 +4,54 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"os"
 	"strings"
+	"syscall"
 	"unicode"
 	"unicode/utf8"
+	"unsafe"
 )
+
+func terminalColor(out io.Writer, o options) bool {
+	_, noColor := os.LookupEnv("NO_COLOR")
+	if o.noColor || o.json || o.csv || o.plain || noColor || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	file, ok := out.(*os.File)
+	if !ok {
+		return false
+	}
+	var terminal syscall.Termios
+	_, _, err := syscall.Syscall(syscall.SYS_IOCTL, file.Fd(), syscall.TCGETS, uintptr(unsafe.Pointer(&terminal)))
+	return err == 0
+}
+
+func colored(enabled bool, style, text string) string {
+	if !enabled {
+		return text
+	}
+	return "\x1b[" + style + "m" + text + "\x1b[0m"
+}
+
+func fieldColor(enabled bool, field, value string) string {
+	if value == "—" {
+		return colored(enabled, "2", value)
+	}
+	switch field {
+	case "name":
+		return colored(enabled, "1", value)
+	case "source":
+		return colored(enabled, "36", value)
+	case "reason":
+		if value == "explicit" {
+			return colored(enabled, "32", value)
+		}
+		if value == "dependency" {
+			return colored(enabled, "33", value)
+		}
+	}
+	return value
+}
 
 func humanSize(size int64) string {
 	units := []string{"B", "kB", "MB", "GB", "TB", "PB", "EB"}
@@ -75,7 +119,7 @@ func table(out io.Writer, columns []string, rows [][]string, o options) error {
 			widths[i] = max(widths[i], utf8.RuneCountInString(row[i]))
 		}
 	}
-	for _, row := range rows {
+	for ri, row := range rows {
 		var line strings.Builder
 		for i, value := range row {
 			padding := widths[i] - utf8.RuneCountInString(value)
@@ -83,7 +127,11 @@ func table(out io.Writer, columns []string, rows [][]string, o options) error {
 				line.WriteString(strings.Repeat(" ", padding))
 				padding = 0
 			}
-			line.WriteString(value)
+			if !o.noHeader && ri == 0 {
+				line.WriteString(colored(o.color, "1;36", value))
+			} else {
+				line.WriteString(fieldColor(o.color, columns[i], value))
+			}
 			if i+1 < len(row) {
 				line.WriteString(strings.Repeat(" ", padding+2))
 			}
@@ -102,11 +150,14 @@ func inspectOutput(out io.Writer, packages []*Package, o options) error {
 			result.WriteByte('\n')
 		}
 		rows := [][2]string{}
-		fields := [][2]string{{"Name", "name"}, {"Version", "version"}, {"Manager", "manager"}, {"Source", "source"},
+		fields := [][2]string{{"Name", "name"}, {"Description", "description"}, {"Version", "version"}, {"Manager", "manager"}, {"Source", "source"},
 			{"Reason", "reason"}, {"Installed", "installed"}, {"Updated", "updated"}, {"Size", "size"}, {"Size Basis", "size_basis"},
 			{"Scope", "scope"}, {"Executable", "path"}, {"Active", "active"}, {"ID", "id"}}
 		for _, field := range fields {
 			value := columnValue(p, field[1], false)
+			if field[1] == "description" && strings.TrimSpace(value) == "" {
+				continue
+			}
 			if value == "" {
 				value = "—"
 			}
@@ -116,10 +167,11 @@ func inspectOutput(out io.Writer, packages []*Package, o options) error {
 			}
 		}
 		for _, row := range rows {
-			fmt.Fprintf(&result, "%-13s %s\n", row[0], safeText(row[1]))
+			label := colored(o.color, "1;36", fmt.Sprintf("%-13s", row[0]))
+			fmt.Fprintf(&result, "%s %s\n", label, fieldColor(o.color, strings.ToLower(row[0]), safeText(row[1])))
 		}
 		if o.verbose || len(p.Paths) > 1 {
-			result.WriteString("\nEvidence\n")
+			fmt.Fprintf(&result, "\n%s\n", colored(o.color, "1;36", "Evidence"))
 			for _, line := range p.Evidence {
 				fmt.Fprintf(&result, "  %s\n", safeText(line))
 			}

@@ -27,6 +27,7 @@ func aurEvidence(ctx context.Context, packages []*Package, cache string) {
 		if base == "." || base == ".." || filepath.Base(base) != base {
 			continue
 		}
+		var fallback string
 		for _, helper := range []string{"paru", "yay"} {
 			root := filepath.Join(cache, helper)
 			if helper == "paru" {
@@ -38,12 +39,26 @@ func aurEvidence(ctx context.Context, packages []*Package, cache string) {
 				continue
 			}
 			info, err := readBounded(filepath.Join(checkout, ".SRCINFO"), 256<<10)
-			if err != nil || !matchesSRCINFO(string(info), base, p.Name, str(p.Version)) {
+			if err != nil {
+				continue
+			}
+			cached := srcinfoVersion(string(info), base, p.Name)
+			if cached == "" {
+				continue
+			}
+			if cached != str(p.Version) {
+				if fallback == "" {
+					fallback = "name matches local " + helper + " AUR checkout at version " + cached
+				}
 				continue
 			}
 			p.Source, p.Origin, p.Confidence = ptr("AUR"), ptr("AUR"), "inferred"
 			p.Evidence = append(p.Evidence, "matching AUR remote and .SRCINFO in local "+helper+" checkout")
 			break
+		}
+		if fallback != "" && str(p.Source) == "foreign" {
+			p.Source, p.Origin, p.Confidence = ptr("AUR"), ptr("AUR"), "unknown"
+			p.Evidence = append(p.Evidence, fallback)
 		}
 	}
 }
@@ -66,16 +81,16 @@ func aurOrigin(config, base string) bool {
 		}
 	}
 	if path, ok := strings.CutPrefix(remote, "aur@aur.archlinux.org:"); ok {
-		return path == base+".git"
+		return strings.TrimSuffix(path, ".git") == base
 	}
 	u, err := url.Parse(remote)
-	if err != nil || u.Host != "aur.archlinux.org" || u.RawQuery != "" || u.Fragment != "" || u.Path != "/"+base+".git" {
+	if err != nil || u.Host != "aur.archlinux.org" || u.RawQuery != "" || u.Fragment != "" || strings.TrimSuffix(u.Path, ".git") != "/"+base {
 		return false
 	}
 	return u.Scheme == "https" && u.User == nil || u.Scheme == "ssh" && u.User != nil && u.User.String() == "aur"
 }
 
-func matchesSRCINFO(info, base, name, installed string) bool {
+func srcinfoVersion(info, base, name string) string {
 	fields := map[string]string{}
 	match := false
 	inBase := true
@@ -92,18 +107,18 @@ func matchesSRCINFO(info, base, name, installed string) bool {
 		case "pkgbase", "epoch", "pkgver", "pkgrel":
 			if inBase {
 				if _, exists := fields[key]; exists {
-					return false
+					return ""
 				}
 				fields[key] = value
 			}
 		}
 	}
 	if !match || fields["pkgbase"] != base || fields["pkgver"] == "" || fields["pkgrel"] == "" {
-		return false
+		return ""
 	}
 	version := fields["pkgver"] + "-" + fields["pkgrel"]
 	if epoch := fields["epoch"]; epoch != "" && epoch != "0" {
 		version = epoch + ":" + version
 	}
-	return version == installed
+	return version
 }

@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.3.0
+
+- Discover installed uv tools and pipx environments and resolve their executables by path.
+- Skip Pacman repository enrichment for dependency traces that request neither source labels nor JSON.
+
+## 0.2.9
+
+- Recognize Pacman local records without a reason field as explicitly installed.
+
+## 0.2.8
+
+- Add command-specific help for long command names and their aliases.
+
+## 0.2.7
+
+- Add short subcommand aliases and terminal colors for inspection and tables.
+
+## 0.2.6
+
+- Match AUR packages by name by default, including when a local AUR checkout has a different version. Keep version matches as stronger evidence.
+
+## 0.2.5
+
+- Add name-only AUR catalog matching for an installed-package list equivalent to the Paru AUR filter.
+
+## 0.2.4
+
+- Add an opt-in AUR catalog check for installed foreign packages when local checkout evidence is unavailable.
+
+## 0.2.3
+
+- Show available package descriptions in inspect output.
+
+## 0.2.2
+
+- Move permission warnings for default portable scan roots to verbose, strict, and JSON modes. Keep regular warnings for explicit roots.
+
+## 0.2.1
+
+- Accept official AUR checkout URLs with or without the optional `.git` suffix.
+
 ## 0.2.0
 
 - Report inferred AUR provenance for foreign packages when a local yay or paru checkout has a matching AUR origin, package name, and version.
