@@ -1,0 +1,40 @@
+name: Release archives
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without v prefix
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  archives:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: go test ./...
+      - name: Build and verify reproducible archives
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          sh scripts/release.sh "$version" dist
+          sh scripts/release.sh "$version" dist-repeat
+          diff -r dist dist-repeat
+          (cd dist && sha256sum -c SHA256SUMS)
+          tar -xzf "dist/pkgtrace_${version}_linux_amd64.tar.gz" -C dist
+          "dist/pkgtrace_${version}_linux_amd64/pkgtrace" version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pkgtrace-release
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error

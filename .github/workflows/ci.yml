@@ -1,0 +1,32 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: test -z "$(gofmt -l cmd internal)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go test ./internal/pkgtrace -run '^$' -fuzz '^FuzzPacmanRecord$' -fuzztime 5s
+      - run: go test ./internal/pkgtrace -run '^$' -fuzz '^FuzzDesktopExecutable$' -fuzztime 5s
+      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+  arch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: CGO_ENABLED=0 go build -o dist/pkgtrace ./cmd/pkgtrace
+      - run: |
+          docker run --rm --read-only --tmpfs /tmp --network none -v "$PWD:/src:ro" quay.io/archlinux/archlinux@sha256:29e904a2b9491102cd46bc28b3b3093d2f41eb1a92b07722e11e0cc5ac8b6c73 \
+            sh /src/scripts/smoke-arch.sh /src/dist/pkgtrace

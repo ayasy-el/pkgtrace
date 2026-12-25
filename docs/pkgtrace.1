@@ -1,0 +1,85 @@
+.TH PKGTRACE 1
+.SH NAME
+pkgtrace \- inspect local Linux package installations
+.SH SYNOPSIS
+.B pkgtrace
+.RI [ options ] " TARGET"
+.br
+.B pkgtrace
+.I command
+.RI [ arguments ] " [" options ]
+.SH DESCRIPTION
+pkgtrace reads local installation metadata and filesystem evidence. It supports
+Pacman, Flatpak, AppImage artifacts, and opt-in unmanaged executable discovery.
+.SH COMMANDS
+.TP
+.BI "inspect " TARGET
+Show exact package, application, executable, or path matches. Qualify names with
+a manager prefix or use a canonical ID from the inventory to disambiguate.
+.TP
+.BI "search " QUERY
+Rank local matches. Use \fB--exact\fR for exact names.
+.TP
+.B list
+Show installed packages. Use \fB--orphans\fR for native Pacman orphan
+candidates, \fB--duplicates\fR for possible duplicate installations, or
+\fB--unmanaged\fR to discover executable files without known ownership.
+.TP
+.B sources
+Show detector availability, counts, and coverage.
+.TP
+.BI "deps " TARGET
+Show direct required Pacman dependencies. Use \fB--optional\fR to include
+optional dependencies, \fB--reverse\fR for dependents and \fB--tree\fR for
+recursive output. \fB--depth\fR defaults to 5 with a tree.
+.TP
+.BI "why " TARGET
+Show the native installation reason and current dependency paths from explicitly
+installed roots. \fB--depth\fR defaults to 5.
+.TP
+.BI "trace " "FROM TO"
+Find the shortest known dependency path. \fB--all-paths\fR enumerates bounded
+simple paths. \fB--depth\fR defaults to 10 and \fB--limit\fR to 20 for paths.
+.TP
+.B version
+Show the build version.
+.SH OPTIONS
+.TP
+.BR "--json" ", " "--plain" ", " "--csv"
+Output a versioned JSON envelope, escaped TSV for tables, or CSV for supported
+tables. JSON includes warnings and coverage.
+.TP
+.BR "-o " COLUMNS ", " "--list-columns"
+Select columns or list them without running discovery.
+.TP
+.BR "--source " NAME ", " "--manager " NAME ", " "--scope " SCOPE
+Filter inventory by source, manager or scope. Repeat a filter to match any of
+its values.
+.TP
+.BR "--explicit" ", " "--since " DATE ", " "--min-size " SIZE ", " "--max-size " SIZE
+Filter inventory by reason, update date, or reported size. Dates accept
+YYYY-MM-DD and relative durations such as 7d. Sizes accept units such as MB
+and MiB.
+.TP
+.BR "--sort " FIELDS ", " "--descending" ", " "--limit " N
+Sort before limiting results. Inventory limit 0 means unlimited.
+.TP
+.BR "--no-header" ", " "--bytes"
+Suppress table headers or display raw byte counts.
+.TP
+.BR "-i" ", " "--interactive"
+Select an installation with fzf on a terminal.
+.TP
+.BI "--root " DIRECTORY
+Add a bounded scan root. Repeat to add more roots.
+.TP
+.BR "--strict" ", " "--verbose" ", " "--timeout " DURATION
+Require complete results, show inspection evidence, or set the overall deadline
+(default 10s). Individual detector lookups are bounded separately.
+.SH EXIT STATUS
+0 success, 1 operational error, 2 invalid usage, 3 confirmed target or path
+absence, 4 ambiguous graph target, 5 incomplete strict result, 130 interrupted.
+.SH NOTES
+Repository labels reflect current local repository data. A foreign Pacman
+package has unknown historical origin. Orphan candidates require review before
+removal. JSON output may contain private local paths.
