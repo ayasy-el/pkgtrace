@@ -112,7 +112,7 @@ func inspectOutput(out io.Writer, packages []*Package, o options) error {
 			}
 			rows = append(rows, [2]string{field[0], value})
 			if field[1] == "source" && len(p.Evidence) > 1 {
-				rows = append(rows, [2]string{"Source Basis", p.Evidence[1]})
+				rows = append(rows, [2]string{"Source Basis", p.Evidence[len(p.Evidence)-1]})
 			}
 		}
 		for _, row := range rows {

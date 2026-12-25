@@ -32,7 +32,7 @@ type Package struct {
 	Frontend                     *string        `json:"frontend"`
 	Evidence                     []string       `json:"evidence"`
 	Paths                        []PathEvidence `json:"paths"`
-	native                       string
+	native, packageBase          string
 	required, optional, provides []string
 }
 

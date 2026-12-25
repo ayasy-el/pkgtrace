@@ -4,7 +4,7 @@ Commands are candidate integration mechanisms; verify on supported versions befo
 | Adapter | Inventory / ownership evidence | Limits |
 |---|---|---|
 | Pacman | `pacman -Q`, `-Qi`, `-Qo`, `-Qn`, `-Qm`, `-Qe`; local DB metadata | foreign != AUR; sync repo match != original origin |
-| AUR | foreign package plus corroborating local build/cache evidence | cannot reliably distinguish paru/yay; no default network |
+| AUR | foreign package plus an official AUR Git origin and matching package name and version in cached .SRCINFO from the default yay/paru locations | cannot reliably distinguish paru/yay; no default network |
 | Flatpak | `flatpak list` with explicit columns, `flatpak info`, user/system scopes | origin is configured remote, not necessarily Flathub |
 | AppImage | bounded scan of PATH, desktop Exec references, ~/Applications, ~/AppImages, /opt and explicit roots; ELF/AppImage magic | arbitrary locations and renamed files may be missed |
 | Manual | executable in configured roots/PATH without known ownership | unmanaged is relative to supported detectors; not proof of manual install |

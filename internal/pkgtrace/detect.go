@@ -95,6 +95,7 @@ func pacmanRecord(data string) *Package {
 		return nil
 	}
 	p := newPackage("pacman", "system", name, name)
+	p.packageBase = first("BASE")
 	p.Version, p.Description, p.Architecture = ptr(version), optionalString(first("DESC")), optionalString(first("ARCH"))
 	p.required, p.optional, p.provides = fields["DEPENDS"], fields["OPTDEPENDS"], fields["PROVIDES"]
 	switch first("REASON") {
@@ -215,6 +216,10 @@ func pacman(ctx context.Context, run runner, names map[string]bool) discovery {
 				p.Evidence = append(p.Evidence, "no matching package in configured local sync databases")
 			}
 		}
+	}
+
+	if cache, err := os.UserCacheDir(); err == nil {
+		aurEvidence(ctx, packages, cache)
 	}
 
 	coverage := "complete"

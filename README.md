@@ -19,7 +19,7 @@ go build -o pkgtrace ./cmd/pkgtrace
 
 Use `list -i` or `search QUERY -i` with fzf installed to select an installation. `pkgtrace help` and [pkgtrace(1)](docs/pkgtrace.1) document the command line.
 
-## Coverage in v0.1
+## Coverage in v0.2
 
 | Detector | Evidence and limits |
 | --- | --- |
@@ -28,7 +28,7 @@ Use `list -i` or `search QUERY -i` with fzf installed to select an installation.
 | AppImage | ELF signature in bounded PATH and application-directory scans. Repeat `--root DIR` to include additional locations. The scanner reads the artifact without launching it. |
 | Unmanaged executables | Opt in with `list --unmanaged`. Discovery is relative to the configured scan roots and available Pacman ownership information. |
 
-Go, Cargo, npm, uv, pipx, and the other adapters in the [roadmap](docs/06-roadmap.md) are planned for later milestones. Confirmed AUR attribution requires corroborating evidence and is also deferred. Current repository membership, native orphan candidates, and graph paths describe the current installation.
+Go, Cargo, npm, uv, pipx, and the other adapters in the [roadmap](docs/06-roadmap.md) are planned for later milestones. Use `pkgtrace list --source aur` to see foreign packages whose name and version match an AUR checkout in the default yay or paru cache. This is inferred provenance. Stale or absent metadata and custom cache locations can leave AUR packages labeled `foreign`. Current repository membership, native orphan candidates, and graph paths describe the current installation.
 
 pkgtrace trusts the host executables it locates through PATH. Discovery and graph queries use local data. JSON may include local paths or application names, so review it before sharing. Use `--strict` to require complete results within the selected discovery or traversal scope.
 
