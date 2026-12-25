@@ -25,7 +25,7 @@ The binary goes to `GOBIN`, or to `$(go env GOPATH)/bin` when `GOBIN` is unset.
 
 ### Arch Linux package
 
-A [PKGBUILD for pkgtrace-bin](packaging/aur/pkgtrace-bin/PKGBUILD) is available in this repository. Build it with `makepkg -si` from that directory to install the package through Pacman.
+Install `pkgtrace-bin` from the signed [Pacman repository](docs/pacman.md). Once configured, the package updates through `pacman -Syu`. The [PKGBUILD](packaging/aur/pkgtrace-bin/PKGBUILD) is also available for local builds.
 
 ### Build from source
 
