@@ -109,4 +109,4 @@ Run `go test -race ./...` and `go vet ./...`. On Arch Linux, build the executabl
 - [Manual page](docs/pkgtrace.1)
 - [Security reporting](SECURITY.md)
 
-Licensed under [Apache-2.0](LICENSE).
+Copyright 2026 ayasy-el. Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE).

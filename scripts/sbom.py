@@ -12,6 +12,9 @@ metadata = subprocess.check_output(["go", "version", "-m", binary], text=True)
 go_version = metadata.splitlines()[0].split()[-1]
 if any(line.split()[:1] == ["dep"] for line in metadata.splitlines()[1:]):
     raise SystemExit("Update the SPDX generator to record added module dependencies.")
+copyright_notice = next(
+    line for line in Path("NOTICE").read_text().splitlines() if line.startswith("Copyright ")
+)
 digest = hashlib.sha256(Path(binary).read_bytes()).hexdigest()
 document = f"pkgtrace-{version}-linux-{arch}"
 namespace = uuid.uuid5(uuid.NAMESPACE_OID, f"{document}:{digest}")
@@ -35,7 +38,7 @@ print(json.dumps({
             "checksums": [{"algorithm": "SHA256", "checksumValue": digest}],
             "licenseConcluded": "Apache-2.0",
             "licenseDeclared": "Apache-2.0",
-            "copyrightText": "NOASSERTION",
+            "copyrightText": copyright_notice,
         },
         {
             "SPDXID": "SPDXRef-Go",

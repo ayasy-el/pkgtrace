@@ -22,7 +22,7 @@ for arch in amd64 arm64; do
         go build -trimpath -buildvcs=false -ldflags="-s -w -X github.com/ayasy-el/pkgtrace/internal/pkgtrace.version=$version" \
         -o "$dir/pkgtrace" ./cmd/pkgtrace
     cp README.md CHANGELOG.md docs/pkgtrace.1 "$dir/"
-    cp LICENSE "$dir/"
+    cp LICENSE NOTICE "$dir/"
     python3 scripts/sbom.py "$dir/pkgtrace" "$version" "$arch" > "$dir/SBOM.spdx.json"
     tar --sort=name --format=ustar --mtime=@0 --owner=0 --group=0 --numeric-owner \
         -C "$stage" -cf "$stage/$name.tar" "$name"
