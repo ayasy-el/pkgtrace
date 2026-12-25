@@ -1,0 +1,33 @@
+pkgname=pkgtrace-bin
+pkgver=0.3.1
+pkgrel=1
+pkgdesc='Read-only Linux software inventory, executable ownership, and dependency tracing'
+arch=('x86_64' 'aarch64')
+url='https://github.com/ayasy-el/pkgtrace'
+license=('Apache-2.0')
+depends=('pacman')
+optdepends=('flatpak: Flatpak inventory'
+            'fzf: interactive package selection'
+            'python-pipx: pipx tool inventory'
+            'uv: uv tool inventory')
+provides=("pkgtrace=$pkgver")
+conflicts=('pkgtrace')
+options=('!strip')
+source_x86_64=("$url/releases/download/v$pkgver/pkgtrace_${pkgver}_linux_amd64.tar.gz")
+source_aarch64=("$url/releases/download/v$pkgver/pkgtrace_${pkgver}_linux_arm64.tar.gz")
+sha256sums_x86_64=('91710bc6bb848c33eaa8db8f7202529f4889ec0cc86a10a6408d88cc752cf448')
+sha256sums_aarch64=('c2230f27c4035765e033a35c5dfae1fc505298428c5dc5247e774c17efd1f2fa')
+
+package() {
+    local release_arch source_dir
+    case "$CARCH" in
+        x86_64) release_arch=amd64 ;;
+        aarch64) release_arch=arm64 ;;
+    esac
+    source_dir="$srcdir/pkgtrace_${pkgver}_linux_${release_arch}"
+
+    install -Dm755 "$source_dir/pkgtrace" "$pkgdir/usr/bin/pkgtrace"
+    install -Dm644 "$source_dir/pkgtrace.1" "$pkgdir/usr/share/man/man1/pkgtrace.1"
+    install -Dm644 "$source_dir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 "$source_dir/SBOM.spdx.json" "$pkgdir/usr/share/doc/$pkgname/SBOM.spdx.json"
+}

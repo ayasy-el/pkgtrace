@@ -1,0 +1,22 @@
+pkgbase = pkgtrace-bin
+	pkgdesc = Read-only Linux software inventory, executable ownership, and dependency tracing
+	pkgver = 0.3.1
+	pkgrel = 1
+	url = https://github.com/ayasy-el/pkgtrace
+	arch = x86_64
+	arch = aarch64
+	license = Apache-2.0
+	depends = pacman
+	optdepends = flatpak: Flatpak inventory
+	optdepends = fzf: interactive package selection
+	optdepends = python-pipx: pipx tool inventory
+	optdepends = uv: uv tool inventory
+	provides = pkgtrace=0.3.1
+	conflicts = pkgtrace
+	options = !strip
+	source_x86_64 = https://github.com/ayasy-el/pkgtrace/releases/download/v0.3.1/pkgtrace_0.3.1_linux_amd64.tar.gz
+	sha256sums_x86_64 = 91710bc6bb848c33eaa8db8f7202529f4889ec0cc86a10a6408d88cc752cf448
+	source_aarch64 = https://github.com/ayasy-el/pkgtrace/releases/download/v0.3.1/pkgtrace_0.3.1_linux_arm64.tar.gz
+	sha256sums_aarch64 = c2230f27c4035765e033a35c5dfae1fc505298428c5dc5247e774c17efd1f2fa
+
+pkgname = pkgtrace-bin

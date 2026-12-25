@@ -9,13 +9,21 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
 	"syscall"
 )
 
-var version = "0.3.0-dev"
+var version = "0.3.1-dev"
+
+func buildVersion() string {
+	if info, ok := debug.ReadBuildInfo(); version == "0.3.1-dev" && ok && strings.HasPrefix(info.Main.Version, "v") {
+		return strings.TrimPrefix(info.Main.Version, "v")
+	}
+	return version
+}
 
 const help = `pkgtrace — inspect installed Linux software
 
@@ -80,10 +88,10 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 		return writeStatus(diagnostics, writeString(out, page), 0)
 	}
 	if o.command == "version" {
-		build := version + " " + runtime.GOOS + "/" + runtime.GOARCH
+		build := buildVersion() + " " + runtime.GOOS + "/" + runtime.GOARCH
 		if o.json {
 			return writeStatus(diagnostics, json.NewEncoder(out).Encode(envelope{
-				"1.0", []map[string]string{{"version": version, "os": runtime.GOOS, "arch": runtime.GOARCH}},
+				"1.0", []map[string]string{{"version": buildVersion(), "os": runtime.GOOS, "arch": runtime.GOARCH}},
 				[]string{}, map[string]Coverage{}, false,
 			}), 0)
 		}

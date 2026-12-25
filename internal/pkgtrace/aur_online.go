@@ -64,7 +64,7 @@ func aurCatalogVersions(ctx context.Context, client *http.Client, endpoint strin
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "pkgtrace/"+version)
+	req.Header.Set("User-Agent", "pkgtrace/"+buildVersion())
 	response, err := client.Do(req)
 	if err != nil {
 		var requestError *url.Error

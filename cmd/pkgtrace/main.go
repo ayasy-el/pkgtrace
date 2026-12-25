@@ -6,7 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"pkgtrace/internal/pkgtrace"
+	"github.com/ayasy-el/pkgtrace/internal/pkgtrace"
 )
 
 func main() {

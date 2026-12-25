@@ -9,11 +9,23 @@ pkgtrace is a read-only command-line tool for inspecting installed software on L
 On Linux amd64 or arm64, install the current release to `~/.local/bin`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.3.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.3.1/install.sh | sh
 pkgtrace --version
 ```
 
 The installer verifies the archive against the published SHA-256 checksum before replacing the binary. You can [review the installer](install.sh) or download an archive and its checksums from [GitHub Releases](https://github.com/ayasy-el/pkgtrace/releases). Set `PKGTRACE_INSTALL_DIR` to choose a different directory.
+
+### Install with Go
+
+```sh
+go install github.com/ayasy-el/pkgtrace/cmd/pkgtrace@v0.3.1
+```
+
+The binary goes to `GOBIN`, or to `$(go env GOPATH)/bin` when `GOBIN` is unset.
+
+### Arch Linux package
+
+A [PKGBUILD for pkgtrace-bin](packaging/aur/pkgtrace-bin/PKGBUILD) is available in this repository. Build it with `makepkg -si` from that directory to install the package through Pacman.
 
 ### Build from source
 
