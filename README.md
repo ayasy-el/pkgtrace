@@ -6,7 +6,18 @@ pkgtrace is a read-only command-line tool for inspecting installed software on L
 
 ## Install
 
-Build from source with Go 1.23 or newer:
+On Linux amd64 or arm64, install the current release to `~/.local/bin`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.3.0/install.sh | sh
+pkgtrace --version
+```
+
+The installer verifies the archive against the published SHA-256 checksum before replacing the binary. You can [review the installer](install.sh) or download an archive and its checksums from [GitHub Releases](https://github.com/ayasy-el/pkgtrace/releases). Set `PKGTRACE_INSTALL_DIR` to choose a different directory.
+
+### Build from source
+
+Requires Go 1.23 or newer:
 
 ```sh
 git clone https://github.com/ayasy-el/pkgtrace.git
