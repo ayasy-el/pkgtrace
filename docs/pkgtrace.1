@@ -11,6 +11,9 @@ pkgtrace \- inspect local Linux package installations
 .SH DESCRIPTION
 pkgtrace reads local installation metadata and filesystem evidence. It supports
 Pacman, Flatpak, AppImage artifacts, and opt-in unmanaged executable discovery.
+.PP
+Installed uv and pipx tool environments are included in inventory and executable
+inspection. Dependency traversal uses Pacman metadata.
 .SH COMMANDS
 .TP
 .BI "inspect " TARGET
@@ -76,6 +79,12 @@ Add a bounded scan root. Repeat to add more roots.
 .BR "--strict" ", " "--verbose" ", " "--timeout " DURATION
 Require complete results, show inspection evidence, or set the overall deadline
 (default 10s). Individual detector lookups are bounded separately.
+.TP
+.B --aur-online
+For inspect, list, and search, send candidate foreign package names to the
+public AUR catalog. Names listed in the catalog are labeled AUR. Add
+\fB--aur-match version\fR to require an exact version match for catalog results.
+By default pkgtrace uses local evidence.
 .SH EXIT STATUS
 0 success, 1 operational error, 2 invalid usage, 3 confirmed target or path
 absence, 4 ambiguous graph target, 5 incomplete strict result, 130 interrupted.

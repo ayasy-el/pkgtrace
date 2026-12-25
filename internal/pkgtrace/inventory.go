@@ -259,7 +259,7 @@ func inventory(ctx context.Context, run runner, e *envelope, o options) {
 		if query != "" {
 			rank := max(score(query, p.Name, o.exact), score(query, p.native, o.exact), score(query, p.ID, o.exact))
 			if !o.exact && p.Manager == "flatpak" {
-				rank = max(rank, score(query, str(p.Description), false)-10)
+				rank = max(rank, score(query, p.displayName, false)-10)
 			}
 			if rank <= 0 {
 				continue

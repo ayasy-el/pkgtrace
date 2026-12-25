@@ -16,3 +16,12 @@ records, ten repeated runs of each command, following one warm-up, measured
 approximately 0.28 s p95 for `inspect /usr/bin/bash`, 0.75 s for
 `list -m pacman`, and 0.71 s for `search bash -m pacman`. These are warm-cache,
 single-machine samples. The 150 ms exact-lookup target remains open.
+
+## v0.3 host verification
+
+On the reference Arch desktop, `inspect /usr/bin/bash --json`
+measured 211.7 ms median and 217.6 ms p95 after one warm-up and 12 timed runs.
+The 150 ms warm lookup target remains an optimization item. A confirmed
+owner of the requested path bypasses Python-tool discovery during exact
+Pacman path inspection. Python executables were checked separately using
+the host's installed uv and pipx tools.

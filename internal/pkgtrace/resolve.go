@@ -224,7 +224,7 @@ func targetMatches(p *Package, target string) bool {
 	if qualified {
 		return p.Manager == manager && (p.Name == id || p.native == id)
 	}
-	return p.Manager == "flatpak" && str(p.Description) == target
+	return p.Manager == "flatpak" && p.displayName == target
 }
 
 func resolve(ctx context.Context, run runner, e *envelope, target string, o options, allowUnmanaged bool, cached map[string][]PathEvidence) []*Package {
@@ -269,6 +269,14 @@ func resolve(ctx context.Context, run runner, e *envelope, target string, o opti
 				p.Active = ptr(candidate.active)
 				accept(p)
 				managed = true
+			}
+			for _, evidence := range p.Paths {
+				if evidence.Path == candidate.path {
+					attachPath(p, []PathEvidence{evidence}, candidate.active)
+					accept(p)
+					managed = true
+					break
+				}
 			}
 		}
 		if managed || !allowUnmanaged || e.Coverage["pacman"].Status == "failed" || cached != nil && e.Partial && len(cached) == 0 {

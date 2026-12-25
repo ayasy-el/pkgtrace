@@ -15,7 +15,7 @@ import (
 	"syscall"
 )
 
-var version = "0.2.0-dev"
+var version = "0.3.0-dev"
 
 const help = `pkgtrace — inspect installed Linux software
 
@@ -30,11 +30,16 @@ Usage:
   pkgtrace trace FROM TO [--all-paths] [--depth N] [--limit N]
   pkgtrace -i
   pkgtrace version
+  pkgtrace help [COMMAND]
 
+Shorthands: i inspect, ls list, s search, src sources, d deps,
+            w why, t trace, o orphans, v version.
 Global flags: --json, --plain, --strict, --verbose, --timeout, --no-color
 Inventory: --manager, --source, --scope, --explicit, --since,
            --min-size, --max-size, --sort, --descending, --limit,
            --output, --list-columns, --csv, --no-header, --bytes
+AUR: --aur-online checks foreign package names against the public AUR catalog.
+     --aur-match version requires the installed version for catalog matches.
 Portable discovery: repeat --root DIRECTORY
 Interactive: use -i on list or search with fzf installed.
 `
@@ -55,8 +60,24 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 		fmt.Fprintln(diagnostics, "pkgtrace:", safeText(err.Error()))
 		return 2
 	}
+	o.color = terminalColor(out, o)
 	if o.help || o.command == "help" {
-		return writeStatus(diagnostics, writeString(out, help), 0)
+		topic := o.command
+		if topic == "help" && len(o.targets) > 0 {
+			topic = o.targets[0]
+		}
+		if topic == "help" && len(o.targets) == 0 && !o.help {
+			topic = ""
+		}
+		if topic == "inspect" && len(o.targets) == 0 && !o.explicitCommand {
+			topic = ""
+		}
+		page, err := helpFor(topic)
+		if err != nil {
+			fmt.Fprintln(diagnostics, "pkgtrace:", safeText(err.Error()))
+			return 2
+		}
+		return writeStatus(diagnostics, writeString(out, page), 0)
 	}
 	if o.command == "version" {
 		build := version + " " + runtime.GOOS + "/" + runtime.GOARCH
@@ -91,15 +112,20 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 				names = map[string]bool{target: true}
 			}
 		} else {
-			discoveryOptions.managers = []string{"pacman"}
+			discoveryOptions.managers = []string{"pacman", "uv", "pipx"}
 			if _, err := exec.LookPath("pacman"); err == nil {
 				for _, path := range pathCandidates(target) {
 					matches, warnings := ownerPaths(ctx, run, path.path)
 					cached = matches
 					ownershipWarnings = append(ownershipWarnings, warnings...)
 					names = map[string]bool{"/": true}
-					for name := range matches {
+					for name, evidence := range matches {
 						names[name] = true
+						for _, item := range evidence {
+							if item.Path == path.path && item.Basis != "resolved symlink target" && !containsFold(o.scopes, "user") {
+								discoveryOptions.managers = []string{"pacman"}
+							}
+						}
 					}
 				}
 			}
@@ -144,6 +170,9 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 		e.Results = coverage
 		render = func() error { return table(out, []string{"detector", "status", "packages", "coverage"}, rows, o) }
 	case "list", "search":
+		if o.aurOnline {
+			aurOnline(ctx, &e, e.Results.([]*Package), o.aurMatchName)
+		}
 		inventory(ctx, run, &e, o)
 		rows := e.Results.([]*Package)
 		if o.interactive {
@@ -160,6 +189,9 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 	case "inspect":
 		found := resolve(ctx, run, &e, o.targets[0], o, true, cached)
 		e.Results = found
+		if o.aurOnline {
+			aurOnline(ctx, &e, found, o.aurMatchName)
+		}
 		if len(found) == 0 {
 			code = missingTarget(&e, o.targets[0])
 		}

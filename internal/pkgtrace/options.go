@@ -12,17 +12,17 @@ import (
 )
 
 type options struct {
-	command                                                                               string
-	targets                                                                               []string
-	json, plain, csv, noHeader, bytes, verbose, strict, help, version, noColor            bool
-	explicit, exact, descending, listColumns, interactive, duplicates, unmanaged, orphans bool
-	reverse, tree, optional, showSource, allPaths                                         bool
-	sources, managers, scopes, roots                                                      []string
-	columns, sortBy                                                                       []string
-	timeout                                                                               time.Duration
-	depth, limit                                                                          int
-	since                                                                                 time.Time
-	minSize, maxSize                                                                      *int64
+	command                                                                                                                         string
+	targets                                                                                                                         []string
+	json, plain, csv, noHeader, bytes, verbose, strict, help, version, noColor, color                                               bool
+	explicitCommand, aurOnline, aurMatchName, explicit, exact, descending, listColumns, interactive, duplicates, unmanaged, orphans bool
+	reverse, tree, optional, showSource, allPaths                                                                                   bool
+	sources, managers, scopes, roots                                                                                                []string
+	columns, sortBy                                                                                                                 []string
+	timeout                                                                                                                         time.Duration
+	depth, limit                                                                                                                    int
+	since                                                                                                                           time.Time
+	minSize, maxSize                                                                                                                *int64
 }
 
 var inventoryColumns = strings.Fields("name version manager source origin reason size size_basis installed updated path description scope active dependencies required_by confidence id")
@@ -35,14 +35,19 @@ var aliases = map[string]string{
 	"h": "help", "o": "output", "s": "source", "m": "manager", "e": "explicit", "i": "interactive", "r": "reverse",
 }
 
+var commandAliases = map[string]string{
+	"i": "inspect", "ls": "list", "s": "search", "src": "sources",
+	"d": "deps", "w": "why", "t": "trace", "o": "orphans", "v": "version",
+}
+
 func parseOptions(args []string) (options, error) {
-	var o options
-	var cols, sortBy, since, minSize, maxSize string
+	o := options{aurMatchName: true}
+	var cols, sortBy, since, minSize, maxSize, aurMatch string
 	fs := flag.NewFlagSet("pkgtrace", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	booleans := map[string]*bool{
 		"json": &o.json, "plain": &o.plain, "csv": &o.csv, "no-header": &o.noHeader, "bytes": &o.bytes,
-		"verbose": &o.verbose, "strict": &o.strict, "help": &o.help, "version": &o.version, "no-color": &o.noColor,
+		"aur-online": &o.aurOnline, "verbose": &o.verbose, "strict": &o.strict, "help": &o.help, "version": &o.version, "no-color": &o.noColor,
 		"explicit": &o.explicit, "exact": &o.exact, "descending": &o.descending, "list-columns": &o.listColumns,
 		"interactive": &o.interactive, "duplicates": &o.duplicates, "unmanaged": &o.unmanaged, "orphans": &o.orphans,
 		"reverse": &o.reverse, "tree": &o.tree, "optional": &o.optional, "show-source": &o.showSource, "all-paths": &o.allPaths,
@@ -50,7 +55,7 @@ func parseOptions(args []string) (options, error) {
 	for name, dest := range booleans {
 		fs.BoolVar(dest, name, false, "")
 	}
-	for name, dest := range map[string]*string{"output": &cols, "sort": &sortBy, "since": &since, "min-size": &minSize, "max-size": &maxSize} {
+	for name, dest := range map[string]*string{"aur-match": &aurMatch, "output": &cols, "sort": &sortBy, "since": &since, "min-size": &minSize, "max-size": &maxSize} {
 		fs.StringVar(dest, name, "", "")
 	}
 	for name, dest := range map[string]*[]string{"scope": &o.scopes, "source": &o.sources, "manager": &o.managers, "root": &o.roots} {
@@ -103,9 +108,14 @@ func parseOptions(args []string) (options, error) {
 	}
 	o.command = "inspect"
 	if len(positionals) > 0 {
-		switch positionals[0] {
+		command := positionals[0]
+		if alias := commandAliases[command]; alias != "" {
+			command = alias
+		}
+		switch command {
 		case "inspect", "list", "search", "sources", "deps", "why", "trace", "orphans", "help", "version":
-			o.command, positionals = positionals[0], positionals[1:]
+			o.command, positionals = command, positionals[1:]
+			o.explicitCommand = true
 		}
 	} else if o.interactive {
 		o.command = "list"
@@ -148,7 +158,7 @@ func parseOptions(args []string) (options, error) {
 	isInventory := o.command == "list" || o.command == "search"
 	graph := o.command == "deps" || o.command == "why" || o.command == "trace"
 	if isInventory {
-		allowed = append(allowed, strings.Fields("output list-columns source manager scope explicit sort descending limit since min-size max-size no-header bytes csv interactive root")...)
+		allowed = append(allowed, strings.Fields("output list-columns source manager scope explicit sort descending limit since min-size max-size no-header bytes csv interactive root aur-online aur-match")...)
 	}
 	if o.command == "list" {
 		allowed = append(allowed, "duplicates", "unmanaged", "orphans")
@@ -169,7 +179,7 @@ func parseOptions(args []string) (options, error) {
 		allowed = append(allowed, "all-paths")
 	}
 	if o.command == "inspect" {
-		allowed = append(allowed, "scope", "root")
+		allowed = append(allowed, "scope", "root", "aur-online", "aur-match")
 	}
 	if o.command == "sources" {
 		allowed = append(allowed, "manager", "scope", "root", "csv", "no-header")
@@ -185,6 +195,15 @@ func parseOptions(args []string) (options, error) {
 		if !containsFold(allowed, name) {
 			return o, fmt.Errorf("--%s does not apply to %s", name, o.command)
 		}
+	}
+	if used["aur-match"] {
+		if !o.aurOnline {
+			return o, fmt.Errorf("--aur-match requires --aur-online")
+		}
+		if aurMatch != "name" && aurMatch != "version" {
+			return o, fmt.Errorf("--aur-match expects name or version")
+		}
+		o.aurMatchName = aurMatch == "name"
 	}
 	if o.json && (o.plain || o.csv || used["output"] || o.noHeader || o.bytes) || o.plain && o.csv ||
 		o.interactive && (o.json || o.plain || o.csv || o.noHeader) || o.tree && (o.csv || used["output"] || o.noHeader) {

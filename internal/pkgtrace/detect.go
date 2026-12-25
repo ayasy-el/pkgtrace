@@ -22,6 +22,7 @@ type discovery struct {
 	packages []*Package
 	coverage Coverage
 	warnings []string
+	details  []string
 }
 
 func detected(id, status, coverage string, packages []*Package, warnings []string) discovery {
@@ -29,7 +30,7 @@ func detected(id, status, coverage string, packages []*Package, warnings []strin
 	if status == "available" || len(packages) > 0 {
 		count = ptr(int64(len(packages)))
 	}
-	return discovery{packages, Coverage{id, status, count, coverage}, warnings}
+	return discovery{packages, Coverage{id, status, count, coverage}, warnings, nil}
 }
 
 func openRegular(path string) (*os.File, error) {
@@ -98,8 +99,9 @@ func pacmanRecord(data string) *Package {
 	p.packageBase = first("BASE")
 	p.Version, p.Description, p.Architecture = ptr(version), optionalString(first("DESC")), optionalString(first("ARCH"))
 	p.required, p.optional, p.provides = fields["DEPENDS"], fields["OPTDEPENDS"], fields["PROVIDES"]
+	// Pacman omits %REASON% from local records for explicitly installed packages.
 	switch first("REASON") {
-	case "0":
+	case "", "0":
 		p.Reason = "explicit"
 	case "1":
 		p.Reason = "dependency"
@@ -181,7 +183,7 @@ func scanPacman(ctx context.Context, local string, names map[string]bool) ([]*Pa
 	return packages, changed, err
 }
 
-func pacman(ctx context.Context, run runner, names map[string]bool) discovery {
+func pacman(ctx context.Context, run runner, names map[string]bool, includeSources bool) discovery {
 	if _, err := exec.LookPath("pacman"); err != nil {
 		return detected("pacman", "unavailable", "none", nil, nil)
 	}
@@ -202,7 +204,7 @@ func pacman(ctx context.Context, run runner, names map[string]bool) discovery {
 	if len(packages) == 0 && err != nil {
 		return detected("pacman", "failed", "partial", packages, warnings)
 	}
-	if len(packages) > 0 {
+	if includeSources && len(packages) > 0 {
 		repos, complete := syncRepositories(ctx, run, packages, len(names) > 0)
 		if !complete {
 			warnings = append(warnings, "pacman: current repository coverage incomplete")
@@ -312,7 +314,7 @@ func flatpak(ctx context.Context, run runner) discovery {
 	var successful int
 	for _, scope := range []string{"user", "system"} {
 		for _, kind := range []string{"app", "runtime"} {
-			output, err := run(ctx, "flatpak", "list", "--"+scope, "--"+kind, "--columns=ref,name,version,origin,size,installation")
+			output, err := run(ctx, "flatpak", "list", "--"+scope, "--"+kind, "--columns=ref,name,version,origin,size,installation,description")
 			if err != nil {
 				warnings = append(warnings, "flatpak "+scope+": "+err.Error())
 				continue
@@ -322,8 +324,11 @@ func flatpak(ctx context.Context, run runner) discovery {
 				if line == "" {
 					continue
 				}
-				fields := strings.Split(line, "\t")
-				if len(fields) != 6 {
+				fields := strings.SplitN(line, "\t", 7)
+				if len(fields) == 6 {
+					fields = append(fields, "")
+				}
+				if len(fields) != 7 {
 					warnings = append(warnings, "flatpak "+scope+": unrecognized inventory row")
 					continue
 				}
@@ -336,7 +341,8 @@ func flatpak(ctx context.Context, run runner) discovery {
 					continue
 				}
 				p := newPackage("flatpak", scope, ref[0], fields[5]+":"+kind+"/"+strings.Join(ref, "/"))
-				p.Description, p.Version, p.Architecture = optionalString(fields[1]), optionalString(fields[2]), optionalString(ref[1])
+				p.displayName = fields[1]
+				p.Description, p.Version, p.Architecture = optionalString(fields[6]), optionalString(fields[2]), optionalString(ref[1])
 				p.Source, p.Origin = optionalString(fields[3]), optionalString(fields[3])
 				if p.Origin != nil {
 					p.Confidence = "verified"
@@ -468,7 +474,13 @@ func portable(ctx context.Context, run runner, roots []string, unmanaged bool) (
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	apps, unknown := []*Package{}, []*Package{}
-	var warnings, ownershipWarnings []string
+	var warnings, details, ownershipWarnings []string
+	explicit := map[string]bool{}
+	for _, root := range roots {
+		if path, err := filepath.Abs(root); err == nil {
+			explicit[path] = true
+		}
+	}
 	home, _ := os.UserHomeDir()
 	pathRoots := filepath.SplitList(os.Getenv("PATH"))
 	scanRoots := append([]string{"/opt"}, roots...)
@@ -526,7 +538,9 @@ func portable(ctx context.Context, run runner, roots []string, unmanaged bool) (
 		}
 		filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
-				if !errors.Is(err, os.ErrNotExist) {
+				if !explicit[root] && errors.Is(err, os.ErrPermission) {
+					details = append(details, "portable scan: "+err.Error())
+				} else if explicit[root] || !errors.Is(err, os.ErrNotExist) {
 					warnings = append(warnings, "portable scan: "+err.Error())
 				}
 				return nil
@@ -595,6 +609,7 @@ func portable(ctx context.Context, run runner, roots []string, unmanaged bool) (
 	if unmanaged {
 		unknownResult = detected("manual", "available", "partial", unknown, unique(append(warnings, ownershipWarnings...)))
 	}
+	appResult.details, unknownResult.details = unique(details), unique(details)
 	return appResult, unknownResult
 }
 
@@ -619,9 +634,10 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 		}
 		return containsFold(o.managers, id)
 	}
-	ids := []string{"pacman", "flatpak", "appimage", "manual"}
-	ch := make(chan discovery, 4)
+	ids := []string{"pacman", "flatpak", "appimage", "manual", "uv", "pipx"}
+	ch := make(chan discovery, len(ids))
 	var workers sync.WaitGroup
+	slots := make(chan struct{}, 4)
 	for _, id := range ids {
 		if !include(id) {
 			e.Coverage[id] = detected(id, "disabled", "none", nil, nil).coverage
@@ -630,11 +646,15 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 		workers.Add(1)
 		go func() {
 			defer workers.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
 			switch id {
 			case "pacman":
-				ch <- pacman(ctx, run, exactNames)
+				ch <- pacman(ctx, run, exactNames, o.command != "trace" || o.json || o.showSource)
 			case "flatpak":
 				ch <- flatpak(ctx, run)
+			case "uv", "pipx":
+				ch <- pythonDetector(ctx, run, id)
 			case "appimage", "manual":
 				apps, unmanaged := portable(ctx, run, o.roots, id == "manual")
 				if id == "appimage" {
@@ -651,7 +671,10 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 		e.Coverage[d.coverage.Detector] = d.coverage
 		packages = append(packages, d.packages...)
 		e.Warnings = append(e.Warnings, d.warnings...)
-		e.Partial = e.Partial || len(d.warnings) > 0 || d.coverage.Status == "failed"
+		if o.verbose || o.strict || o.json {
+			e.Warnings = append(e.Warnings, d.details...)
+		}
+		e.Partial = e.Partial || len(d.warnings) > 0 || len(d.details) > 0 || d.coverage.Status == "failed"
 	}
 	sort.Strings(e.Warnings)
 	sort.Slice(packages, func(i, j int) bool { return packages[i].ID < packages[j].ID })

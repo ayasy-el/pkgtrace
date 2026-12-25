@@ -9,31 +9,31 @@ import (
 )
 
 type Package struct {
-	ID                           string         `json:"id"`
-	Name                         string         `json:"name"`
-	Version                      *string        `json:"version"`
-	Manager                      string         `json:"manager"`
-	Source                       *string        `json:"source"`
-	Origin                       *string        `json:"origin"`
-	Reason                       string         `json:"reason"`
-	Size                         *int64         `json:"size"`
-	SizeBasis                    *string        `json:"size_basis"`
-	Installed                    *time.Time     `json:"installed"`
-	Updated                      *time.Time     `json:"updated"`
-	Path                         *string        `json:"path"`
-	Description                  *string        `json:"description"`
-	Architecture                 *string        `json:"architecture"`
-	Scope                        string         `json:"scope"`
-	Active                       *bool          `json:"active"`
-	Dependencies                 *int64         `json:"dependencies"`
-	RequiredBy                   *int64         `json:"required_by"`
-	Confidence                   string         `json:"confidence"`
-	Mechanism                    string         `json:"mechanism"`
-	Frontend                     *string        `json:"frontend"`
-	Evidence                     []string       `json:"evidence"`
-	Paths                        []PathEvidence `json:"paths"`
-	native, packageBase          string
-	required, optional, provides []string
+	ID                               string         `json:"id"`
+	Name                             string         `json:"name"`
+	Version                          *string        `json:"version"`
+	Manager                          string         `json:"manager"`
+	Source                           *string        `json:"source"`
+	Origin                           *string        `json:"origin"`
+	Reason                           string         `json:"reason"`
+	Size                             *int64         `json:"size"`
+	SizeBasis                        *string        `json:"size_basis"`
+	Installed                        *time.Time     `json:"installed"`
+	Updated                          *time.Time     `json:"updated"`
+	Path                             *string        `json:"path"`
+	Description                      *string        `json:"description"`
+	Architecture                     *string        `json:"architecture"`
+	Scope                            string         `json:"scope"`
+	Active                           *bool          `json:"active"`
+	Dependencies                     *int64         `json:"dependencies"`
+	RequiredBy                       *int64         `json:"required_by"`
+	Confidence                       string         `json:"confidence"`
+	Mechanism                        string         `json:"mechanism"`
+	Frontend                         *string        `json:"frontend"`
+	Evidence                         []string       `json:"evidence"`
+	Paths                            []PathEvidence `json:"paths"`
+	native, packageBase, displayName string
+	required, optional, provides     []string
 }
 
 type PathEvidence struct {

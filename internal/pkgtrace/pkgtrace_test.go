@@ -59,7 +59,7 @@ func TestFlatpakRefAndScope(t *testing.T) {
 			t.Fatalf("%s %v", name, args)
 		}
 		if args[1] == "--user" && args[2] == "--app" {
-			return "org.example.Tool/x86_64/stable\tExample Tool\t1.2\tcustom\t210 B\tuser\n", nil
+			return "org.example.Tool/x86_64/stable\tExample Tool\t1.2\tcustom\t210 B\tuser\tA sample tool\n", nil
 		}
 		if args[1] == "--system" && args[2] == "--runtime" {
 			return "runtime/org.example.Tool/x86_64/stable\tExample Runtime\t\tcustom\t35.4\u00a0MB\tsystem\n", nil
@@ -71,7 +71,7 @@ func TestFlatpakRefAndScope(t *testing.T) {
 		t.Fatalf("%+v", result)
 	}
 	app, runtime := result.packages[0], result.packages[1]
-	if app.ID != "flatpak:user:user:app/org.example.Tool/x86_64/stable" || str(app.Architecture) != "x86_64" || app.Size == nil || *app.Size != 210 {
+	if app.ID != "flatpak:user:user:app/org.example.Tool/x86_64/stable" || str(app.Architecture) != "x86_64" || app.Size == nil || *app.Size != 210 || str(app.Description) != "A sample tool" || !targetMatches(app, "Example Tool") {
 		t.Fatalf("unexpected app: %+v", app)
 	}
 	if runtime.Scope != "system" || runtime.Size != nil || runtime.Version != nil {
@@ -216,7 +216,7 @@ func TestGoldenListWithoutDetectors(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	var output bytes.Buffer
 	code := Run(context.Background(), []string{"list", "-m", "pacman", "--json"}, strings.NewReader(""), &output, io.Discard)
-	want := "{\"schema_version\":\"1.0\",\"results\":[],\"warnings\":[],\"coverage\":{\"appimage\":{\"detector\":\"appimage\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"},\"flatpak\":{\"detector\":\"flatpak\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"},\"manual\":{\"detector\":\"manual\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"},\"pacman\":{\"detector\":\"pacman\",\"status\":\"unavailable\",\"packages\":null,\"coverage\":\"none\"}},\"partial\":false}\n"
+	want := "{\"schema_version\":\"1.0\",\"results\":[],\"warnings\":[],\"coverage\":{\"appimage\":{\"detector\":\"appimage\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"},\"flatpak\":{\"detector\":\"flatpak\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"},\"manual\":{\"detector\":\"manual\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"},\"pacman\":{\"detector\":\"pacman\",\"status\":\"unavailable\",\"packages\":null,\"coverage\":\"none\"},\"pipx\":{\"detector\":\"pipx\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"},\"uv\":{\"detector\":\"uv\",\"status\":\"disabled\",\"packages\":null,\"coverage\":\"none\"}},\"partial\":false}\n"
 	if code != 0 || output.String() != want {
 		t.Fatalf("code=%d output=%s", code, &output)
 	}
@@ -249,5 +249,19 @@ func TestOwnerDoesNotUseVirtualName(t *testing.T) {
 	names, err := owner(context.Background(), run, path)
 	if err != nil || !reflect.DeepEqual(names, map[string]bool{"provider": true}) {
 		t.Fatalf("ownership: %v %v", names, err)
+	}
+}
+
+func TestPacmanInstallReason(t *testing.T) {
+	for _, tc := range []struct{ field, want string }{
+		{"", "explicit"},
+		{"%REASON%\n0\n", "explicit"},
+		{"%REASON%\n1\n", "dependency"},
+		{"%REASON%\n2\n", "unknown"},
+	} {
+		p := pacmanRecord("%NAME%\nexample\n\n%VERSION%\n1-1\n\n" + tc.field)
+		if p.Reason != tc.want {
+			t.Errorf("reason field %q: got %q, want %q", tc.field, p.Reason, tc.want)
+		}
 	}
 }
