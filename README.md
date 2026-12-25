@@ -1,39 +1,89 @@
 # pkgtrace
 
-pkgtrace is a read-only Linux CLI for inspecting installed software. It can identify which Pacman package owns an executable, list local installations, and trace installed Pacman dependencies. It runs without root, a daemon, or a persistent index.
+**Find what owns an executable, where it came from, and why it is installed.**
+
+pkgtrace is a read-only command-line tool for inspecting installed software on Linux. It combines package-manager records, executable paths, and local metadata in one inventory. It runs without root, a daemon, or a persistent index. Network access is opt-in.
+
+## Install
+
+Build from source with Go 1.23 or newer:
+
+```sh
+git clone https://github.com/ayasy-el/pkgtrace.git
+cd pkgtrace
+mkdir -p "$HOME/.local/bin"
+go build -o "$HOME/.local/bin/pkgtrace" ./cmd/pkgtrace
+pkgtrace --version
+```
+
+Make sure `$HOME/.local/bin` is on your `PATH`. The [release checklist](docs/release.md) covers building Linux amd64 and arm64 archives and verifying their checksums.
 
 ## Quick start
 
-Build with Go 1.23 or later, or extract the archive matching your Linux architecture.
-
 ```sh
-go build -o pkgtrace ./cmd/pkgtrace
-./pkgtrace inspect /usr/bin/bash --verbose
-./pkgtrace search firefx --limit 5
-./pkgtrace list -o name,source,size --sort size --descending
-./pkgtrace list --orphans --plain
-./pkgtrace deps pacman:bash --tree
-./pkgtrace trace pacman:bash pacman:glibc --json
-./pkgtrace sources
+pkgtrace inspect /usr/bin/bash
+pkgtrace search firefx --limit 5
+pkgtrace list -o name,source,size --sort size --descending
+pkgtrace deps pacman:bash --tree
+pkgtrace trace pacman:bash pacman:glibc
+pkgtrace sources
 ```
 
-Use `list -i` or `search QUERY -i` with fzf installed to select an installation. `pkgtrace help` and [pkgtrace(1)](docs/pkgtrace.1) document the command line.
+An exact inspection shows the owner, description, installation reason, and provenance when available. Use `--verbose` to see the underlying evidence. Bare targets such as `pkgtrace bash` also run inspection.
 
-## Coverage in v0.2
+| Command | Shortcut | What it does |
+| --- | --- | --- |
+| `inspect TARGET` | `i` | Inspect a package, application, executable, or file path |
+| `list` | `ls` | List and filter installed software |
+| `search QUERY` | `s` | Search the local inventory with fuzzy matching |
+| `sources` | `src` | Show detector availability and coverage |
+| `deps TARGET` | `d` | Show Pacman dependencies or reverse dependencies with `-r` |
+| `why TARGET` | `w` | Show the install reason and known paths from explicitly installed packages |
+| `trace FROM TO` | `t` | Find an installed dependency path |
+| `orphans` | `o` | List native Pacman orphan candidates |
 
-| Detector | Evidence and limits |
+Run `pkgtrace help COMMAND` or `pkgtrace COMMAND --help` for flags and examples. With fzf installed, `pkgtrace list -i` opens interactive selection.
+
+## Detector coverage
+
+| Detector | What pkgtrace reads |
 | --- | --- |
-| Pacman | Local package and ownership database, current sync repository membership, installed dependencies, and native orphan candidates. A foreign classification leaves the historical origin unknown. |
-| Flatpak | Installed applications and runtimes visible to the user, with remote names and installation scope. Rounded sizes and dependency relationships are unavailable in this version. |
-| AppImage | ELF signature in bounded PATH and application-directory scans. Repeat `--root DIR` to include additional locations. The scanner reads the artifact without launching it. |
-| Unmanaged executables | Opt in with `list --unmanaged`. Discovery is relative to the configured scan roots and available Pacman ownership information. |
+| Pacman | Installed package records, file ownership, install reasons, current repository membership, dependencies, and native orphan candidates |
+| Flatpak | Local applications and runtimes, configured remote names, and installation scopes |
+| uv and pipx | Installed tool environments and executable metadata |
+| AppImage | Artifact signatures in bounded application directories and PATH scans. Add roots with `--root DIRECTORY`. |
+| Unmanaged executables | Opt-in discovery with `list --unmanaged` within the configured scan roots |
 
-Go, Cargo, npm, uv, pipx, and the other adapters in the [roadmap](docs/06-roadmap.md) are planned for later milestones. Use `pkgtrace list --source aur` to see foreign packages whose name and version match an AUR checkout in the default yay or paru cache. This is inferred provenance. Stale or absent metadata and custom cache locations can leave AUR packages labeled `foreign`. Current repository membership, native orphan candidates, and graph paths describe the current installation.
+Dependency traversal currently covers Pacman. An installation reason is `unknown` when the available metadata cannot establish it. Coverage diagnostics explain skipped or inaccessible data.
 
-pkgtrace trusts the host executables it locates through PATH. Discovery and graph queries use local data. JSON may include local paths or application names, so review it before sharing. Use `--strict` to require complete results within the selected discovery or traversal scope.
+### AUR provenance
 
-## Build and release
+An installed Pacman package can be `foreign` when it is absent from the configured sync databases. By default, pkgtrace checks local yay and paru checkout metadata for evidence of AUR provenance.
 
-Run `go test -race ./...` and `go vet ./...`. On Arch, run `sh scripts/smoke-arch.sh "$PWD/pkgtrace"`. See the [release checklist](docs/release.md) for archive creation and verification. The CLI and JSON contract can change during the v0 series, with changes recorded in the [changelog](CHANGELOG.md).
+```sh
+pkgtrace list --manager pacman --source aur
+pkgtrace inspect pacman:PACKAGE --aur-online
+```
+
+`--aur-online` sends candidate package names to the public AUR API. A name match shows that the package is listed in AUR. A matching installed version strengthens the evidence, and `--aur-match version` requires it for online catalog matches.
+
+## Scripting
+
+```sh
+pkgtrace list --manager pacman --plain -o name,version --no-header
+pkgtrace inspect pacman:bash --json
+```
+
+Use `--plain` for escaped TSV, `--csv` for CSV tables, or `--json` for a versioned result envelope with coverage and warnings. Select explicit columns when consuming tables in scripts. `--strict` fails when results are incomplete. Machine-readable output has no terminal color and may contain local paths.
+
+## Development
+
+Run `go test -race ./...` and `go vet ./...`. On Arch Linux, build the executable and run `sh scripts/smoke-arch.sh "$PWD/pkgtrace"`.
+
+- [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
+- [Roadmap](docs/06-roadmap.md)
+- [Manual page](docs/pkgtrace.1)
+- [Security reporting](SECURITY.md)
 
 Licensed under [Apache-2.0](LICENSE).
