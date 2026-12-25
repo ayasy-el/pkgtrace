@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version=${1:-0.3.0}
+version=${1:-0.3.1}
 case "$version" in v*) version=${version#v} ;; esac
 if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$'; then
     printf 'Invalid pkgtrace version: %s\n' "$version" >&2

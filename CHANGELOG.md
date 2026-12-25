@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Enable versioned installs through the public Go module path.
+- Add an Arch Linux package recipe for the release binaries.
+
 ## 0.3.0
 
 - Discover installed uv tools and pipx environments and resolve their executables by path.

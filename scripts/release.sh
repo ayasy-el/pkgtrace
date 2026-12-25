@@ -19,7 +19,7 @@ for arch in amd64 arm64; do
     dir="$stage/$name"
     mkdir "$dir"
     CGO_ENABLED=0 GOOS=linux GOARCH="$arch" GOAMD64=v1 GOARM64=v8.0 \
-        go build -trimpath -buildvcs=false -ldflags="-s -w -X pkgtrace/internal/pkgtrace.version=$version" \
+        go build -trimpath -buildvcs=false -ldflags="-s -w -X github.com/ayasy-el/pkgtrace/internal/pkgtrace.version=$version" \
         -o "$dir/pkgtrace" ./cmd/pkgtrace
     cp README.md CHANGELOG.md docs/pkgtrace.1 "$dir/"
     cp LICENSE "$dir/"
