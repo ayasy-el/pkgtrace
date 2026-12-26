@@ -244,7 +244,7 @@ func inventory(ctx context.Context, run runner, e *envelope, o options) {
 		duplicates = duplicateIDs(packages)
 	}
 	query := ""
-	if len(o.targets) > 0 {
+	if len(o.targets) > 0 && !(o.command == "search" && o.interactive && !o.exact) {
 		query = strings.ToLower(strings.TrimSpace(o.targets[0]))
 	}
 	relevance := map[string]int{}
@@ -271,7 +271,7 @@ func inventory(ctx context.Context, run runner, e *envelope, o options) {
 	fields := o.sortBy
 	if len(fields) == 0 {
 		fields = []string{"name"}
-		if o.command == "search" {
+		if o.command == "search" && query != "" {
 			fields = []string{"relevance"}
 		}
 	}
@@ -307,7 +307,7 @@ func inventory(ctx context.Context, run runner, e *envelope, o options) {
 	if o.limit > 0 && len(rows) > o.limit {
 		rows = rows[:o.limit]
 	}
-	if !o.duplicates && (wants(columns, "path", "active") || o.interactive) {
+	if !o.duplicates && wants(columns, "path", "active") {
 		enrichPaths(ctx, run, e, rows)
 	}
 	e.Results = rows

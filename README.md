@@ -272,7 +272,7 @@ Passing `--aur-online` opts into sending candidate package names to the public A
 | `version` | `v` | Show the `pkgtrace` version and build platform |
 | `help [COMMAND]` | — | Show general help or help for a specific command |
 
-With `fzf` installed, `pkgtrace -i` (or `pkgtrace list -i` / `pkgtrace search -i`) opens interactive selection.
+With `fzf` installed, `pkgtrace -i` (or `pkgtrace list -i` / `pkgtrace search QUERY -i`) opens interactive selection with aligned columns and a header. Passing a query pre-fills `fzf` so you can edit or clear it to browse everything.
 
 <details>
 <summary><strong>Common flags & available columns</strong></summary>
@@ -282,7 +282,8 @@ With `fzf` installed, `pkgtrace -i` (or `pkgtrace list -i` / `pkgtrace search -i
 - `--json` — versioned JSON envelope with results, warnings, and coverage
 - `--plain` — plain text or escaped TSV (great for `awk` / `cut`)
 - `--no-color` — disable terminal colors
-- `--verbose` — include extra diagnostic evidence
+- `-v, --verbose` — include extra diagnostic evidence
+- `-V, --version` — show version and build platform
 - `--strict` — exit non-zero when results are incomplete
 - `--timeout DURATION` — overall deadline (default `10s`)
 
@@ -293,7 +294,7 @@ With `fzf` installed, `pkgtrace -i` (or `pkgtrace list -i` / `pkgtrace search -i
 - `--sort FIELDS` · `--descending` · `--limit N`
 - `-o, --output COLUMNS` · `--list-columns` · `--csv` · `--no-header` · `--bytes`
 - `-i, --interactive` (requires `fzf`) · `--root DIRECTORY` (repeatable)
-- `--aur-online` · `--aur-match name|version`
+- `-a, --aur-online` · `--aur-match name|version`
 
 **Inventory columns** (`-o all` selects all):
 

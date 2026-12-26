@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"unicode/utf8"
 )
 
 var version = "0.3.1-dev"
@@ -41,12 +42,12 @@ Usage:
   pkgtrace help [COMMAND]
 
 Shorthands: i inspect, ls list, s search, src sources, d deps,
-            w why, t trace, o orphans, v version.
-Global flags: --json, --plain, --strict, --verbose, --timeout, --no-color
+            w why, t trace, o orphans, v version (-V/--version).
+Global flags: --json, --plain, --strict, -v/--verbose, --timeout, --no-color
 Inventory: --manager, --source, --scope, --explicit, --since,
            --min-size, --max-size, --sort, --descending, --limit,
            --output, --list-columns, --csv, --no-header, --bytes
-AUR: --aur-online checks foreign package names against the public AUR catalog.
+AUR: -a/--aur-online checks foreign package names against the public AUR catalog.
      --aur-match version requires the installed version for catalog matches.
 Portable discovery: repeat --root DIRECTORY
 Interactive: use -i on list or search with fzf installed.
@@ -184,11 +185,14 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 		inventory(ctx, run, &e, o)
 		rows := e.Results.([]*Package)
 		if o.interactive {
-			selection, err := selectPackage(parent, rows, in, diagnostics)
+			selection, err := selectPackage(parent, rows, o, in, diagnostics)
 			if err != nil {
 				return writeStatus(diagnostics, err, 1)
 			}
 			if selection != nil {
+				if selection.Path == nil || selection.Active == nil {
+					enrichPaths(ctx, run, &e, []*Package{selection})
+				}
 				render = func() error { return inspectOutput(out, []*Package{selection}, o) }
 			}
 		} else {
@@ -337,7 +341,75 @@ func writeStatus(diagnostics io.Writer, err error, code int) int {
 	return 1
 }
 
-func selectPackage(ctx context.Context, rows []*Package, in io.Reader, diagnostics io.Writer) (*Package, error) {
+func fzfInput(rows []*Package, o options, color bool) (string, string) {
+	columns := o.columns
+	if len(columns) == 0 {
+		columns = []string{"name", "version", "manager", "source", "reason", "scope"}
+	}
+	caps := map[string]int{
+		"name": 32, "version": 18, "manager": 7, "source": 14, "origin": 14,
+		"reason": 10, "size": 9, "updated": 10, "installed": 10, "scope": 6,
+		"description": 40, "path": 36, "id": 36,
+	}
+	widths := make([]int, len(columns))
+	for i, col := range columns {
+		widths[i] = utf8.RuneCountInString(col)
+	}
+	cells := make([][]string, len(rows))
+	for ri, p := range rows {
+		row := make([]string, len(columns))
+		for i, col := range columns {
+			value := columnValue(p, col, o.bytes)
+			if value == "" {
+				value = "—"
+			}
+			value = safeText(value)
+			row[i] = value
+			w := utf8.RuneCountInString(value)
+			if capW, ok := caps[col]; ok && w > capW {
+				w = capW
+			}
+			if w > widths[i] {
+				widths[i] = w
+			}
+		}
+		cells[ri] = row
+	}
+	var header strings.Builder
+	for i, col := range columns {
+		label := strings.ToUpper(col)
+		padding := widths[i] - utf8.RuneCountInString(label)
+		if padding < 0 {
+			padding = 0
+		}
+		header.WriteString(colored(color, "1;36", label))
+		if i+1 < len(columns) {
+			header.WriteString(strings.Repeat(" ", padding+2))
+		}
+	}
+	var data strings.Builder
+	for ri, row := range cells {
+		fmt.Fprintf(&data, "%d\t", ri)
+		for i, value := range row {
+			padding := widths[i] - utf8.RuneCountInString(value)
+			if padding < 0 {
+				padding = 0
+			}
+			if wants([]string{"size", "dependencies", "required_by"}, columns[i]) {
+				data.WriteString(strings.Repeat(" ", padding))
+				padding = 0
+			}
+			data.WriteString(fieldColor(color, columns[i], value))
+			if i+1 < len(columns) {
+				data.WriteString(strings.Repeat(" ", padding+2))
+			}
+		}
+		data.WriteByte('\n')
+	}
+	return header.String(), data.String()
+}
+
+func selectPackage(ctx context.Context, rows []*Package, o options, in io.Reader, diagnostics io.Writer) (*Package, error) {
 	terminal, ok := in.(*os.File)
 	if !ok {
 		return nil, fmt.Errorf("interactive mode requires a terminal")
@@ -353,13 +425,25 @@ func selectPackage(ctx context.Context, rows []*Package, in io.Reader, diagnosti
 	if err != nil {
 		return nil, fmt.Errorf("interactive mode requires fzf")
 	}
-	var data strings.Builder
-	for i, p := range rows {
-		fmt.Fprintf(&data, "%d\t%s\t%s\t%s\t%s\n", i, safeText(p.Name), safeText(str(p.Source)), safeText(p.Reason), safeText(p.Scope))
+	useColor := terminalColor(diagnostics, o)
+	header, data := fzfInput(rows, o, useColor)
+	args := []string{
+		"--no-multi",
+		"--layout=reverse",
+		"--delimiter=\t",
+		"--with-nth=2..",
+		"--prompt=pkgtrace> ",
+		"--header=" + header,
 	}
-	cmd := exec.CommandContext(ctx, path, "--no-multi", "--delimiter=\t", "--with-nth=2..", "--nth=2..", "--prompt=pkgtrace> ")
+	if useColor {
+		args = append(args, "--ansi")
+	}
+	if o.command == "search" && len(o.targets) > 0 && !o.exact {
+		args = append(args, "--query="+o.targets[0])
+	}
+	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Env = append(cmd.Environ(), "FZF_DEFAULT_OPTS=", "FZF_DEFAULT_OPTS_FILE=")
-	cmd.Stdin, cmd.Stderr = strings.NewReader(data.String()), diagnostics
+	cmd.Stdin, cmd.Stderr = strings.NewReader(data), diagnostics
 	stdout := &boundedOutput{limit: 64 << 10}
 	cmd.Stdout = stdout
 	if err := cmd.Run(); err != nil {

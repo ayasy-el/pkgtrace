@@ -32,7 +32,8 @@ var defaultDependencyColumns = strings.Fields("name source relation status")
 var sortFields = strings.Fields("name version source manager reason size installed updated scope dependencies required_by")
 
 var aliases = map[string]string{
-	"h": "help", "o": "output", "s": "source", "m": "manager", "e": "explicit", "i": "interactive", "r": "reverse",
+	"h": "help", "o": "output", "s": "source", "m": "manager", "e": "explicit",
+	"i": "interactive", "r": "reverse", "v": "verbose", "V": "version", "a": "aur-online",
 }
 
 var commandAliases = map[string]string{

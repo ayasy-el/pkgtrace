@@ -6,7 +6,7 @@ const commonHelp = `Output and diagnostics:
   --json              Versioned JSON output
   --plain             Plain text or escaped TSV
   --no-color           Disable terminal colors
-  --verbose            Show extra diagnostic information
+  -v, --verbose        Show extra diagnostic information
   --strict             Fail on incomplete results
   --timeout DURATION   Set the overall deadline (default 10s)
 `
@@ -29,7 +29,7 @@ const inventoryHelp = `Filters and presentation:
       --bytes                Show raw byte counts
   -i, --interactive          Select a result with fzf
       --root DIRECTORY       Add a portable scan root
-      --aur-online           Check foreign package names against the AUR
+  -a, --aur-online           Check foreign package names against the AUR
       --aur-match MODE       Match by name (default) or version
 `
 
@@ -49,7 +49,7 @@ A target can be a package name, a manager-qualified name, or a canonical ID.
 Options:
   --scope user|system  Filter candidates by scope
   --root DIRECTORY     Add a portable scan root
-  --aur-online         Check foreign package names against the AUR
+  -a, --aur-online     Check foreign package names against the AUR
   --aur-match MODE     Match by name (default) or version
 
 ` + commonHelp,
@@ -123,7 +123,7 @@ Show native Pacman orphan candidates. This is shorthand for list --orphans.
 
 ` + inventoryHelp + "\n" + commonHelp,
 	"version": `Usage: pkgtrace version [--json]
-Alias: v
+Alias: v, -V, --version
 
 Show the pkgtrace version and build platform.
 `,
