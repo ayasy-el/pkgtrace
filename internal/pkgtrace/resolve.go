@@ -193,7 +193,15 @@ func pathCandidates(target string) []executable {
 			}
 			candidate := filepath.Join(dir, filepath.Base(path))
 			if _, err := regularExecutable(candidate); err == nil {
-				return []executable{{path, candidate == path}}
+				active := candidate == path
+				if !active {
+					if a, errA := os.Stat(candidate); errA == nil {
+						if b, errB := os.Stat(path); errB == nil {
+							active = os.SameFile(a, b)
+						}
+					}
+				}
+				return []executable{{path, active}}
 			}
 		}
 		return []executable{{path, false}}
@@ -261,6 +269,48 @@ func resolve(ctx context.Context, run runner, e *envelope, target string, o opti
 				if p.Manager == "pacman" && len(owners[p.Name]) > 0 {
 					attachPath(p, owners[p.Name], candidate.active)
 					accept(p)
+				}
+			}
+		}
+		for _, mgr := range []struct {
+			id    string
+			basis string
+		}{
+			{"dpkg", "dpkg file list"},
+			{"rpm", "rpm database query"},
+			{"apk", "apk installed database"},
+			{"pkg", "pkg which query"},
+			{"snap", "snap bin symlink"},
+		} {
+			if e.Coverage[mgr.id].Status != "available" {
+				continue
+			}
+			locations := []PathEvidence{{candidate.path, mgr.basis}}
+			if resolved, err := filepath.EvalSymlinks(candidate.path); err == nil && resolved != candidate.path {
+				locations = append(locations, PathEvidence{resolved, "resolved symlink target"})
+			}
+			for _, loc := range locations {
+				var names map[string]bool
+				switch mgr.id {
+				case "dpkg":
+					names, _ = dpkgOwnerLookup(ctx, run, loc.Path)
+				case "rpm":
+					names, _ = rpmOwnerLookup(ctx, run, loc.Path)
+				case "apk":
+					names = apkOwnerLookup(loc.Path)
+				case "pkg":
+					names, _ = freebsdPkgOwnerLookup(ctx, run, loc.Path)
+				case "snap":
+					names = snapOwnerLookup(loc.Path)
+				}
+				if len(names) > 0 {
+					managed = true
+				}
+				for _, p := range packages {
+					if p.Manager == mgr.id && names[p.Name] {
+						attachPath(p, []PathEvidence{loc}, candidate.active)
+						accept(p)
+					}
 				}
 			}
 		}

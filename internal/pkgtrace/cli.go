@@ -17,10 +17,10 @@ import (
 	"unicode/utf8"
 )
 
-var version = "0.4.0-dev"
+var version = "0.5.0-dev"
 
 func buildVersion() string {
-	if info, ok := debug.ReadBuildInfo(); version == "0.4.0-dev" && ok && strings.HasPrefix(info.Main.Version, "v") {
+	if info, ok := debug.ReadBuildInfo(); version == "0.5.0-dev" && ok && strings.HasPrefix(info.Main.Version, "v") {
 		return strings.TrimPrefix(info.Main.Version, "v")
 	}
 	return version
@@ -123,7 +123,7 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 				names = map[string]bool{target: true}
 			}
 		} else {
-			discoveryOptions.managers = []string{"pacman", "uv", "pipx", "go", "cargo", "npm"}
+			discoveryOptions.managers = []string{"pacman", "dpkg", "rpm", "apk", "pkg", "snap", "nix", "brew", "uv", "pipx", "go", "cargo", "npm", "pnpm", "yarn", "bun", "mise"}
 			if _, err := exec.LookPath("pacman"); err == nil {
 				for _, path := range pathCandidates(target) {
 					matches, warnings := ownerPaths(ctx, run, path.path)
@@ -235,7 +235,7 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 		e.Results = []graphResult{}
 		if code == 0 {
 			root := targets[0]
-			supported := root.Manager == "pacman" && (len(targets) < 2 || targets[1].Manager == "pacman")
+			supported := supportsGraph(root.Manager) && (len(targets) < 2 || targets[1].Manager == root.Manager)
 			g := makeGraph(ctx, run, packages, o.optional)
 			result := newGraphResult(root.ID)
 			if !supported {
@@ -243,9 +243,9 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 				if len(targets) > 1 {
 					result.Target = ptr(targets[1].ID)
 				}
-				warn(&e, "dependency coverage is available only for Pacman packages")
+				warn(&e, "dependency coverage is available only for matching pacman, dpkg, rpm, or apk packages")
 			} else {
-				pacmanPartial := e.Coverage["pacman"].Coverage != "complete"
+				mgrPartial := e.Coverage[root.Manager].Coverage != "complete"
 				graphIncomplete := g.incomplete
 				if o.command == "trace" {
 					graphIncomplete = g.unresolvedFrom(ctx, root.ID)
@@ -268,7 +268,7 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 						to = targets[1]
 					}
 					result = graphPaths(ctx, g, root.ID, to, o)
-					if o.command == "why" && root.Reason == "dependency" && result.Status == "absent" {
+					if o.command == "why" && root.Manager == "pacman" && root.Reason == "dependency" && result.Status == "absent" {
 						orphans, err := pacmanNames(ctx, run, "-Qdtq")
 						if err == nil && orphans[root.Name] {
 							result.Status = "orphan candidate"
@@ -278,7 +278,7 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 						switch {
 						case result.Truncated:
 							result.Status = "truncated"
-						case pacmanPartial || graphIncomplete:
+						case mgrPartial || graphIncomplete:
 							result.Status = "unknown"
 						case o.command == "trace":
 							code = 3

@@ -96,23 +96,27 @@ func (v *versionOrder) satisfies(installed, op, needed string) bool {
 
 type provider struct{ id, version string }
 
+func supportsGraph(manager string) bool {
+	return manager == "pacman" || manager == "dpkg" || manager == "rpm" || manager == "apk"
+}
+
 func makeGraph(ctx context.Context, run runner, packages []*Package, optional bool) graph {
 	g := graph{map[string]*Package{}, map[string][]Edge{}, map[string][]Edge{}, false}
 	providers := map[string][]provider{}
 	versions := versionOrder{ctx, run, map[[2]string]int{}, false}
 	for _, p := range packages {
 		g.byID[p.ID] = p
-		if p.Manager != "pacman" {
+		if !supportsGraph(p.Manager) {
 			continue
 		}
-		providers[p.Name] = append(providers[p.Name], provider{p.ID, str(p.Version)})
+		providers[p.Manager+":"+p.Name] = append(providers[p.Manager+":"+p.Name], provider{p.ID, str(p.Version)})
 		for _, claim := range p.provides {
 			name, _, version := requirement(claim)
-			providers[name] = append(providers[name], provider{p.ID, version})
+			providers[p.Manager+":"+name] = append(providers[p.Manager+":"+name], provider{p.ID, version})
 		}
 	}
 	for _, p := range packages {
-		if p.Manager != "pacman" {
+		if !supportsGraph(p.Manager) {
 			continue
 		}
 		if ctx.Err() != nil {
@@ -129,25 +133,31 @@ func makeGraph(ctx context.Context, run runner, packages []*Package, optional bo
 				requirements []string
 			}{"optional", p.optional})
 		}
+		seenTargets := map[string]bool{}
 		for _, group := range groups {
 			for _, raw := range group.requirements {
-				if group.kind == "optional" {
+				if group.kind == "optional" && p.Manager == "pacman" {
 					raw, _, _ = strings.Cut(raw, ": ")
 				}
 				name, op, version := requirement(raw)
 				if name == "" {
 					continue
 				}
-				edge := Edge{p.ID, nil, name, optionalString(op + version), group.kind, "unresolved", []string{}, "pacman local database", "unknown"}
-				for _, candidate := range providers[name] {
-					if v := candidate.version; versions.satisfies(v, op, version) {
+				edge := Edge{p.ID, nil, name, optionalString(op + version), group.kind, "unresolved", []string{}, p.Manager + " local database", "unknown"}
+				for _, candidate := range providers[p.Manager+":"+name] {
+					if p.Manager != "pacman" || versions.satisfies(candidate.version, op, version) {
 						edge.Alternatives = append(edge.Alternatives, candidate.id)
 					}
 				}
 				edge.Alternatives = unique(edge.Alternatives)
 				switch len(edge.Alternatives) {
 				case 1:
-					edge.To, edge.Status, edge.Confidence = ptr(edge.Alternatives[0]), "installed", "verified"
+					target := edge.Alternatives[0]
+					if p.Manager == "rpm" && (target == p.ID || seenTargets[target]) {
+						continue
+					}
+					seenTargets[target] = true
+					edge.To, edge.Status, edge.Confidence = ptr(target), "installed", "verified"
 					edge.Alternatives = []string{}
 					g.backward[*edge.To] = append(g.backward[*edge.To], edge)
 				case 0:

@@ -10,10 +10,12 @@ pkgtrace \- inspect local Linux package installations
 .RI [ arguments ] " [" options ]
 .SH DESCRIPTION
 pkgtrace reads local installation metadata and filesystem evidence. It supports
-Pacman, Flatpak, AppImage artifacts, and opt-in unmanaged executable discovery.
+Pacman, dpkg/apt, RPM, apk, FreeBSD pkg, Snap, Nix, Homebrew, Flatpak,
+AppImage artifacts, and opt-in unmanaged executable discovery.
 .PP
-Installed uv, pipx, Go, Cargo, and npm developer tools are included in inventory
-and executable inspection. Dependency traversal uses Pacman metadata.
+Installed uv, pipx, Go, Cargo, npm, pnpm, Yarn, Bun, and mise developer tools
+are included in inventory and executable inspection. Dependency traversal
+supports Pacman, dpkg/apt, RPM, and apk metadata.
 .SH COMMANDS
 .TP
 .BI "inspect " TARGET

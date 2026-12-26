@@ -8,7 +8,7 @@
 
 **Find out what owns an executable, where it came from, and why it is installed.**
 
-`pkgtrace` is a read-only CLI for inspecting installed software on Linux. It brings Pacman, Flatpak, uv, pipx, Go, Cargo, npm, and AppImages into one searchable inventory — no root required, no daemon, no persistent index, and network access is strictly opt-in.
+`pkgtrace` is a read-only CLI for inspecting installed software on Linux. It brings Pacman, dpkg/apt, RPM, apk, FreeBSD pkg, Snap, Nix, Homebrew, Flatpak, uv, pipx, Go, Cargo, npm, pnpm, Yarn, Bun, mise, and AppImages into one searchable inventory — no root required, no daemon, no persistent index, and network access is strictly opt-in.
 
 ```console
 $ pkgtrace inspect /usr/bin/bash
@@ -47,7 +47,7 @@ ID            pacman:system:bash
 Installs the latest release to `~/.local/bin` after verifying its SHA-256 checksum:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.4.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.5.0/install.sh | sh
 pkgtrace --version
 ```
 
@@ -56,7 +56,7 @@ You can [review `install.sh`](install.sh) or download release archives and check
 ### Install with Go
 
 ```sh
-go install github.com/ayasy-el/pkgtrace/cmd/pkgtrace@v0.4.0
+go install github.com/ayasy-el/pkgtrace/cmd/pkgtrace@v0.5.0
 ```
 
 Installs to `GOBIN`, or `$(go env GOPATH)/bin` if `GOBIN` is unset.
@@ -227,7 +227,7 @@ pkgtrace: dependency graph has unresolved or ambiguous relationships
 podman [extra] -> glibc [core]
 ```
 
-> Dependency traversal (`deps`, `why`, `trace`, and `orphans`) currently covers Pacman.
+> Dependency traversal (`deps`, `why`, and `trace`) supports Pacman, dpkg/apt, RPM, and apk. Native orphan discovery (`orphans`) currently covers Pacman.
 
 ### 6. Check detector availability and coverage
 
@@ -379,9 +379,17 @@ audit	4.2.1-1	core
 | Detector | What `pkgtrace` reads |
 | --- | --- |
 | **Pacman** | Installed package records, file ownership, install reasons, current repository membership, dependencies, and native orphan candidates |
+| **dpkg / apt** | Debian/Ubuntu/Termux status database, `apt` extended states (`explicit` vs `dependency`), and `dpkg-query -S` path ownership |
+| **RPM** | Fedora/RHEL/openSUSE installed packages via `rpm -qa`, `libdnf5` install reasons when available, dependencies, and `rpm -qf` path ownership |
+| **apk** | Alpine Linux `/lib/apk/db/installed`, `/etc/apk/world` install reasons, dependencies, and built-in path ownership |
+| **pkg** | FreeBSD `pkg query` (including repo and automatic flag) and `pkg which` path ownership |
+| **Snap** | Local `.snap` archives, mounted `meta/snap.yaml` metadata, and `/snap/bin` ownership without talking to `snapd` |
+| **Nix** | User and system profile manifests (`manifest.json`) and `/nix/store` symlink targets |
+| **Homebrew** | Linuxbrew `Cellar` (with `INSTALL_RECEIPT.json` reasons and taps) and `Caskroom` |
 | **Flatpak** | Local applications and runtimes, configured remote names, and installation scopes |
 | **uv and pipx** | Installed tool environments and executable metadata |
 | **Go, Cargo, and npm** | Go binary `buildinfo` (`GOBIN`/`GOPATH/bin`), Cargo manifests (`.crates2.json`/`.crates.toml`), and global npm `package.json` entries (including scoped packages) |
+| **pnpm, Yarn, Bun, and mise** | Global `pnpm`/`yarn`/`bun` packages (top-level `package.json` filtering for `bun`/`yarn`) and `mise` tool installs |
 | **AppImage** | Artifact signatures in bounded application directories and `PATH` scans (add custom paths with `--root DIRECTORY`) |
 | **Unmanaged executables** | Opt-in discovery via `list --unmanaged` within the configured scan roots |
 

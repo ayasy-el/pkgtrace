@@ -30,6 +30,12 @@ The core v0.3 features and release archives were verified on the Arch host and i
 - Remove the `-a` shorthand in favor of `-f` / `--full` (keeping `--aur-online`).
 - Sync the manual page with `-v`, `-V`, `-f`, `--aur-online`, interactive `fzf`, and the new detectors.
 
+## v0.5 shipped
+
+- Add `dpkg`/`apt`, `rpm` (with `libdnf5` reasons), `apk`, `pkg` (FreeBSD), `snap`, `nix`, `brew`, `pnpm`, `yarn`, `bun`, and `mise` detectors (20 total detectors).
+- Extend `deps`, `why`, and `trace` dependency graph traversal to `dpkg`, `rpm`, and `apk`.
+- Resolve `Active` status with `os.SameFile` for unified-dir symlinks and treat empty `/var/lib/dpkg/status` files as `unavailable`.
+
 ## Later releases
 
 - Add desktop-launcher ownership, symlink/PATH shadowing explanations, and Flatpak app/runtime typing.

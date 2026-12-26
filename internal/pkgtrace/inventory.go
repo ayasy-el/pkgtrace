@@ -161,7 +161,7 @@ func wants(columns []string, values ...string) bool {
 func enrichCounts(ctx context.Context, run runner, packages []*Package) bool {
 	graph := makeGraph(ctx, run, packages, false)
 	for _, p := range packages {
-		if p.Manager == "pacman" {
+		if supportsGraph(p.Manager) {
 			p.Dependencies = ptr(int64(len(graph.forward[p.ID])))
 			if !graph.incomplete {
 				p.RequiredBy = ptr(int64(len(graph.backward[p.ID])))

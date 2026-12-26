@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Add read-only detectors and executable path ownership for `dpkg`/`apt` (Debian, Ubuntu, Termux), `rpm` (Fedora, RHEL, openSUSE), `apk` (Alpine Linux), and `pkg` (FreeBSD).
+- Add `snap` (direct archive + `snap.yaml` parsing without invoking `snapd`), `nix` (`manifest.json` + `/nix/store` symlinks), `brew` (`Cellar` + `INSTALL_RECEIPT.json` + `Caskroom`), `pnpm`, `yarn`, `bun` (filtered to top-level globals), and `mise` detectors.
+- Enrich `rpm` records with `libdnf5` install reasons from `/usr/lib/sysimage/libdnf5/packages.toml` when readable.
+- Extend `deps`, `why`, and `trace` dependency graph traversal to `dpkg`, `rpm` (with self-edge and target deduplication), and `apk`.
+- Treat empty `/var/lib/dpkg/status` files as `unavailable` and resolve `Active` status using `os.SameFile` for unified-dir symlinks (such as Fedora 42's `/usr/sbin -> bin`).
+
 ## 0.4.0
 
 - Add Go (`GOBIN`/`GOPATH/bin` buildinfo), Cargo (`.crates2.json` and `.crates.toml`), and npm (global `node_modules`) detectors with read-only metadata inspection and executable ownership.

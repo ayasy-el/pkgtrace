@@ -623,7 +623,7 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 		if o.unmanaged && !o.full {
 			return id == "manual"
 		}
-		if id == "pacman" && len(o.scopes) > 0 && !containsFold(o.scopes, "system") {
+		if (id == "pacman" || id == "dpkg" || id == "rpm" || id == "apk" || id == "pkg" || id == "snap") && len(o.scopes) > 0 && !containsFold(o.scopes, "system") {
 			return false
 		}
 		if len(o.managers) == 0 {
@@ -634,7 +634,9 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 		}
 		return containsFold(o.managers, id)
 	}
-	ids := []string{"pacman", "flatpak", "appimage", "manual", "uv", "pipx", "go", "cargo", "npm"}
+	wantGraph := o.command == "deps" || o.command == "why" || o.command == "trace" ||
+		wants(o.columns, "dependencies", "required_by") || wants(o.sortBy, "dependencies", "required_by")
+	ids := []string{"pacman", "dpkg", "rpm", "apk", "pkg", "snap", "nix", "brew", "flatpak", "appimage", "manual", "uv", "pipx", "go", "cargo", "npm", "pnpm", "yarn", "bun", "mise"}
 	ch := make(chan discovery, len(ids))
 	var workers sync.WaitGroup
 	slots := make(chan struct{}, 4)
@@ -651,6 +653,28 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 			switch id {
 			case "pacman":
 				ch <- pacman(ctx, run, exactNames, o.command != "trace" || o.json || o.showSource)
+			case "dpkg":
+				ch <- dpkgDetector(ctx)
+			case "rpm":
+				ch <- rpmDetector(ctx, run, wantGraph)
+			case "apk":
+				ch <- apkDetector(ctx)
+			case "pkg":
+				ch <- freebsdPkgDetector(ctx, run)
+			case "snap":
+				ch <- snapDetector(ctx)
+			case "nix":
+				ch <- nixDetector(ctx)
+			case "brew":
+				ch <- brewDetector(ctx)
+			case "pnpm":
+				ch <- pnpmDetector(ctx)
+			case "yarn":
+				ch <- yarnDetector(ctx)
+			case "bun":
+				ch <- bunDetector(ctx)
+			case "mise":
+				ch <- miseDetector(ctx)
 			case "flatpak":
 				ch <- flatpak(ctx, run)
 			case "uv", "pipx":

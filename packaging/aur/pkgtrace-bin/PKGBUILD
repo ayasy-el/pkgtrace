@@ -1,5 +1,5 @@
 pkgname=pkgtrace-bin
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc='Read-only Linux software inventory, executable ownership, and dependency tracing'
 arch=('x86_64' 'aarch64')
@@ -15,8 +15,8 @@ conflicts=('pkgtrace')
 options=('!strip')
 source_x86_64=("$url/releases/download/v$pkgver/pkgtrace_${pkgver}_linux_amd64.tar.gz")
 source_aarch64=("$url/releases/download/v$pkgver/pkgtrace_${pkgver}_linux_arm64.tar.gz")
-sha256sums_x86_64=('81bccdeacaeca572b10180c0c160f2435b5698b5dff2528f97946533b66ae856')
-sha256sums_aarch64=('45028ec8895f4273233ceeef5c989a5b3f0e2c10473de3e943cb3abc1af3d3ea')
+sha256sums_x86_64=('f157c9785125ec2ddfdc29d09202c8968a4cd8bba94089dd3ccdf6c6fe5154ca')
+sha256sums_aarch64=('5d188c6306eb79ec06dad6a2b8a93effcaf2fad64d5e410329419c3ca4381a95')
 
 package() {
     local release_arch source_dir
