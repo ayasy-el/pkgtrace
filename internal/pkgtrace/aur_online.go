@@ -20,13 +20,18 @@ var aurClient = &http.Client{
 	},
 }
 
-func aurOnline(ctx context.Context, e *envelope, packages []*Package, matchName bool) {
-	if err := matchAURCatalog(ctx, aurClient, aurInfoURL, packages, matchName); err != nil {
+func aurOnline(ctx context.Context, run runner, e *envelope, packages []*Package, matchName bool) {
+	versions := versionOrder{ctx: ctx, run: run, comparisons: map[[2]string]int{}}
+	if err := matchAURCatalogWithCompare(ctx, aurClient, aurInfoURL, packages, matchName, versions.compare); err != nil {
 		warn(e, "AUR catalog check incomplete: "+err.Error())
 	}
 }
 
 func matchAURCatalog(ctx context.Context, client *http.Client, endpoint string, packages []*Package, matchName bool) error {
+	return matchAURCatalogWithCompare(ctx, client, endpoint, packages, matchName, nil)
+}
+
+func matchAURCatalogWithCompare(ctx context.Context, client *http.Client, endpoint string, packages []*Package, matchName bool, compare func(string, string) int) error {
 	foreign := []*Package{}
 	for _, p := range packages {
 		if p.Manager == "pacman" && str(p.Source) == "foreign" && str(p.Version) != "" {
@@ -44,11 +49,21 @@ func matchAURCatalog(ctx context.Context, client *http.Client, endpoint string, 
 			return err
 		}
 		for _, p := range batch {
-			if versions[p.Name] == str(p.Version) {
+			installed := str(p.Version)
+			if versions[p.Name] == installed {
 				p.Source, p.Origin, p.Confidence = ptr("AUR"), ptr("AUR"), "inferred"
 				p.Evidence = append(p.Evidence, "installed name and version match the online AUR catalog")
 			} else if available := versions[p.Name]; available != "" {
-				p.Evidence = append(p.Evidence, "listed by name in the online AUR catalog at version "+available)
+				note := "listed by name in the online AUR catalog at version " + available
+				if compare != nil && installed != "" {
+					switch compare(installed, available) {
+					case -1:
+						note += " (newer than installed " + installed + ")"
+					case 1:
+						note += " (older than installed " + installed + ")"
+					}
+				}
+				p.Evidence = append(p.Evidence, note)
 				if matchName {
 					p.Source, p.Origin, p.Confidence = ptr("AUR"), ptr("AUR"), "unknown"
 				}

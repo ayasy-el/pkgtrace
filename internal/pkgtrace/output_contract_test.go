@@ -41,13 +41,16 @@ func TestPortableMissingExplicitRoot(t *testing.T) {
 	}
 }
 
-func TestShortFlagAliasesVerboseAndAUR(t *testing.T) {
-	o, err := parseOptions([]string{"inspect", "pacman:bash", "-v", "-a", "--aur-match", "version"})
+func TestShortFlagAliasesVerboseVersionAndFull(t *testing.T) {
+	o, err := parseOptions([]string{"inspect", "pacman:bash", "-v", "-f", "--aur-match", "version"})
 	if err != nil {
 		t.Fatalf("parseOptions failed: %v", err)
 	}
-	if !o.verbose || !o.aurOnline || o.aurMatchName {
-		t.Fatalf("unexpected options: verbose=%v aurOnline=%v aurMatchName=%v", o.verbose, o.aurOnline, o.aurMatchName)
+	if !o.verbose || !o.full || !o.aurOnline || o.aurMatchName {
+		t.Fatalf("unexpected options: verbose=%v full=%v aurOnline=%v aurMatchName=%v", o.verbose, o.full, o.aurOnline, o.aurMatchName)
+	}
+	if _, err := parseOptions([]string{"inspect", "pacman:bash", "-a"}); err == nil {
+		t.Fatal("expected removed -a shorthand to fail")
 	}
 	vo, err := parseOptions([]string{"-V"})
 	if err != nil || !vo.version || vo.command != "version" {

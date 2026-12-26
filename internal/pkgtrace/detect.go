@@ -620,21 +620,21 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 		if o.orphans {
 			return id == "pacman"
 		}
-		if o.unmanaged {
+		if o.unmanaged && !o.full {
 			return id == "manual"
 		}
 		if id == "pacman" && len(o.scopes) > 0 && !containsFold(o.scopes, "system") {
 			return false
 		}
 		if len(o.managers) == 0 {
-			return id != "manual"
+			return id != "manual" || o.full
 		}
 		if id == "manual" || id == "appimage" {
 			return id == "appimage" && containsFold(o.managers, "none")
 		}
 		return containsFold(o.managers, id)
 	}
-	ids := []string{"pacman", "flatpak", "appimage", "manual", "uv", "pipx"}
+	ids := []string{"pacman", "flatpak", "appimage", "manual", "uv", "pipx", "go", "cargo", "npm"}
 	ch := make(chan discovery, len(ids))
 	var workers sync.WaitGroup
 	slots := make(chan struct{}, 4)
@@ -655,8 +655,14 @@ func discover(ctx context.Context, run runner, o options, exactNames map[string]
 				ch <- flatpak(ctx, run)
 			case "uv", "pipx":
 				ch <- pythonDetector(ctx, run, id)
+			case "go":
+				ch <- goDetector(ctx)
+			case "cargo":
+				ch <- cargoDetector(ctx)
+			case "npm":
+				ch <- npmDetector(ctx)
 			case "appimage", "manual":
-				apps, unmanaged := portable(ctx, run, o.roots, id == "manual")
+				apps, unmanaged := portable(ctx, run, o.roots, id == "manual" && (o.unmanaged || o.full))
 				if id == "appimage" {
 					ch <- apps
 				} else {

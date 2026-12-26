@@ -29,7 +29,9 @@ const inventoryHelp = `Filters and presentation:
       --bytes                Show raw byte counts
   -i, --interactive          Select a result with fzf
       --root DIRECTORY       Add a portable scan root
-  -a, --aur-online           Check foreign package names against the AUR
+  -f, --full                 Full scan: all local detectors, unmanaged executables,
+                             and opt-in online checks (AUR with version comparison)
+      --aur-online           Check foreign package names against the AUR
       --aur-match MODE       Match by name (default) or version
 `
 
@@ -49,7 +51,8 @@ A target can be a package name, a manager-qualified name, or a canonical ID.
 Options:
   --scope user|system  Filter candidates by scope
   --root DIRECTORY     Add a portable scan root
-  -a, --aur-online     Check foreign package names against the AUR
+  -f, --full           Full scan: all local detectors and opt-in online checks (AUR)
+      --aur-online     Check foreign package names against the AUR
   --aur-match MODE     Match by name (default) or version
 
 ` + commonHelp,

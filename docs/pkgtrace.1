@@ -12,8 +12,8 @@ pkgtrace \- inspect local Linux package installations
 pkgtrace reads local installation metadata and filesystem evidence. It supports
 Pacman, Flatpak, AppImage artifacts, and opt-in unmanaged executable discovery.
 .PP
-Installed uv and pipx tool environments are included in inventory and executable
-inspection. Dependency traversal uses Pacman metadata.
+Installed uv, pipx, Go, Cargo, and npm developer tools are included in inventory
+and executable inspection. Dependency traversal uses Pacman metadata.
 .SH COMMANDS
 .TP
 .BI "inspect " TARGET
@@ -71,18 +71,26 @@ Sort before limiting results. Inventory limit 0 means unlimited.
 Suppress table headers or display raw byte counts.
 .TP
 .BR "-i" ", " "--interactive"
-Select an installation with fzf on a terminal.
+Select an installation with fzf on a terminal. Passing a query to search
+pre-fills fzf without trimming the inventory unless \fB--exact\fR is set.
 .TP
 .BI "--root " DIRECTORY
 Add a bounded scan root. Repeat to add more roots.
 .TP
-.BR "--strict" ", " "--verbose" ", " "--timeout " DURATION
-Require complete results, show inspection evidence, or set the overall deadline
-(default 10s). Individual detector lookups are bounded separately.
+.BR "--strict" ", " "-v" ", " "--verbose" ", " "-V" ", " "--version" ", " "--timeout " DURATION
+Require complete results, show inspection evidence, print the build version,
+or set the overall deadline (default 10s). Individual detector lookups are
+bounded separately.
+.TP
+.BR "-f" ", " "--full"
+Run a full scan including all local detectors, unmanaged executable discovery
+(on list), and opt-in online provenance checks (AUR catalog with version
+comparison).
 .TP
 .B --aur-online
 For inspect, list, and search, send candidate foreign package names to the
-public AUR catalog. Names listed in the catalog are labeled AUR. Add
+public AUR catalog. Names listed in the catalog are labeled AUR and compared
+against the installed version with vercmp when available. Add
 \fB--aur-match version\fR to require an exact version match for catalog results.
 By default pkgtrace uses local evidence.
 .SH EXIT STATUS

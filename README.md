@@ -8,7 +8,7 @@
 
 **Find out what owns an executable, where it came from, and why it is installed.**
 
-`pkgtrace` is a read-only CLI for inspecting installed software on Linux. It brings Pacman, Flatpak, uv, pipx, and AppImages into one searchable inventory — no root required, no daemon, no persistent index, and network access is strictly opt-in.
+`pkgtrace` is a read-only CLI for inspecting installed software on Linux. It brings Pacman, Flatpak, uv, pipx, Go, Cargo, npm, and AppImages into one searchable inventory — no root required, no daemon, no persistent index, and network access is strictly opt-in.
 
 ```console
 $ pkgtrace inspect /usr/bin/bash
@@ -47,7 +47,7 @@ ID            pacman:system:bash
 Installs the latest release to `~/.local/bin` after verifying its SHA-256 checksum:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.3.2/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.4.0/install.sh | sh
 pkgtrace --version
 ```
 
@@ -56,7 +56,7 @@ You can [review `install.sh`](install.sh) or download release archives and check
 ### Install with Go
 
 ```sh
-go install github.com/ayasy-el/pkgtrace/cmd/pkgtrace@v0.3.2
+go install github.com/ayasy-el/pkgtrace/cmd/pkgtrace@v0.4.0
 ```
 
 Installs to `GOBIN`, or `$(go env GOPATH)/bin` if `GOBIN` is unset.
@@ -250,10 +250,10 @@ On Arch, a Pacman package is marked `foreign` when it isn't in your configured s
 
 ```sh
 pkgtrace list --manager pacman --source aur
-pkgtrace inspect pacman:PACKAGE --aur-online
+pkgtrace inspect pacman:PACKAGE -f
 ```
 
-Passing `--aur-online` opts into sending candidate package names to the public AUR API. A name match confirms the package exists in AUR; a matching version is stronger evidence. Add `--aur-match version` to require an exact version match for online lookups.
+Passing `-f` / `--full` runs all local detectors, includes unmanaged executables on `list`, and opts into sending candidate foreign package names to the public AUR API (comparing the online version against the installed version via `vercmp` when available). Use `--aur-online` if you only want the AUR check without enabling unmanaged discovery. Add `--aur-match version` to require an exact version match for online lookups.
 
 ---
 
@@ -294,7 +294,7 @@ With `fzf` installed, `pkgtrace -i` (or `pkgtrace list -i` / `pkgtrace search QU
 - `--sort FIELDS` · `--descending` · `--limit N`
 - `-o, --output COLUMNS` · `--list-columns` · `--csv` · `--no-header` · `--bytes`
 - `-i, --interactive` (requires `fzf`) · `--root DIRECTORY` (repeatable)
-- `-a, --aur-online` · `--aur-match name|version`
+- `-f, --full` · `--aur-online` · `--aur-match name|version`
 
 **Inventory columns** (`-o all` selects all):
 
@@ -381,6 +381,7 @@ audit	4.2.1-1	core
 | **Pacman** | Installed package records, file ownership, install reasons, current repository membership, dependencies, and native orphan candidates |
 | **Flatpak** | Local applications and runtimes, configured remote names, and installation scopes |
 | **uv and pipx** | Installed tool environments and executable metadata |
+| **Go, Cargo, and npm** | Go binary `buildinfo` (`GOBIN`/`GOPATH/bin`), Cargo manifests (`.crates2.json`/`.crates.toml`), and global npm `package.json` entries (including scoped packages) |
 | **AppImage** | Artifact signatures in bounded application directories and `PATH` scans (add custom paths with `--root DIRECTORY`) |
 | **Unmanaged executables** | Opt-in discovery via `list --unmanaged` within the configured scan roots |
 

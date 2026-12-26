@@ -12,17 +12,17 @@ import (
 )
 
 type options struct {
-	command                                                                                                                         string
-	targets                                                                                                                         []string
-	json, plain, csv, noHeader, bytes, verbose, strict, help, version, noColor, color                                               bool
-	explicitCommand, aurOnline, aurMatchName, explicit, exact, descending, listColumns, interactive, duplicates, unmanaged, orphans bool
-	reverse, tree, optional, showSource, allPaths                                                                                   bool
-	sources, managers, scopes, roots                                                                                                []string
-	columns, sortBy                                                                                                                 []string
-	timeout                                                                                                                         time.Duration
-	depth, limit                                                                                                                    int
-	since                                                                                                                           time.Time
-	minSize, maxSize                                                                                                                *int64
+	command                                                                                                                               string
+	targets                                                                                                                               []string
+	json, plain, csv, noHeader, bytes, verbose, strict, help, version, noColor, color                                                     bool
+	explicitCommand, aurOnline, aurMatchName, full, explicit, exact, descending, listColumns, interactive, duplicates, unmanaged, orphans bool
+	reverse, tree, optional, showSource, allPaths                                                                                         bool
+	sources, managers, scopes, roots                                                                                                      []string
+	columns, sortBy                                                                                                                       []string
+	timeout                                                                                                                               time.Duration
+	depth, limit                                                                                                                          int
+	since                                                                                                                                 time.Time
+	minSize, maxSize                                                                                                                      *int64
 }
 
 var inventoryColumns = strings.Fields("name version manager source origin reason size size_basis installed updated path description scope active dependencies required_by confidence id")
@@ -33,7 +33,7 @@ var sortFields = strings.Fields("name version source manager reason size install
 
 var aliases = map[string]string{
 	"h": "help", "o": "output", "s": "source", "m": "manager", "e": "explicit",
-	"i": "interactive", "r": "reverse", "v": "verbose", "V": "version", "a": "aur-online",
+	"i": "interactive", "r": "reverse", "v": "verbose", "V": "version", "f": "full",
 }
 
 var commandAliases = map[string]string{
@@ -48,7 +48,7 @@ func parseOptions(args []string) (options, error) {
 	fs.SetOutput(io.Discard)
 	booleans := map[string]*bool{
 		"json": &o.json, "plain": &o.plain, "csv": &o.csv, "no-header": &o.noHeader, "bytes": &o.bytes,
-		"aur-online": &o.aurOnline, "verbose": &o.verbose, "strict": &o.strict, "help": &o.help, "version": &o.version, "no-color": &o.noColor,
+		"aur-online": &o.aurOnline, "full": &o.full, "verbose": &o.verbose, "strict": &o.strict, "help": &o.help, "version": &o.version, "no-color": &o.noColor,
 		"explicit": &o.explicit, "exact": &o.exact, "descending": &o.descending, "list-columns": &o.listColumns,
 		"interactive": &o.interactive, "duplicates": &o.duplicates, "unmanaged": &o.unmanaged, "orphans": &o.orphans,
 		"reverse": &o.reverse, "tree": &o.tree, "optional": &o.optional, "show-source": &o.showSource, "all-paths": &o.allPaths,
@@ -159,7 +159,7 @@ func parseOptions(args []string) (options, error) {
 	isInventory := o.command == "list" || o.command == "search"
 	graph := o.command == "deps" || o.command == "why" || o.command == "trace"
 	if isInventory {
-		allowed = append(allowed, strings.Fields("output list-columns source manager scope explicit sort descending limit since min-size max-size no-header bytes csv interactive root aur-online aur-match")...)
+		allowed = append(allowed, strings.Fields("output list-columns source manager scope explicit sort descending limit since min-size max-size no-header bytes csv interactive root aur-online aur-match full")...)
 	}
 	if o.command == "list" {
 		allowed = append(allowed, "duplicates", "unmanaged", "orphans")
@@ -180,7 +180,7 @@ func parseOptions(args []string) (options, error) {
 		allowed = append(allowed, "all-paths")
 	}
 	if o.command == "inspect" {
-		allowed = append(allowed, "scope", "root", "aur-online", "aur-match")
+		allowed = append(allowed, "scope", "root", "aur-online", "aur-match", "full")
 	}
 	if o.command == "sources" {
 		allowed = append(allowed, "manager", "scope", "root", "csv", "no-header")
@@ -197,9 +197,12 @@ func parseOptions(args []string) (options, error) {
 			return o, fmt.Errorf("--%s does not apply to %s", name, o.command)
 		}
 	}
+	if o.full {
+		o.aurOnline = true
+	}
 	if used["aur-match"] {
 		if !o.aurOnline {
-			return o, fmt.Errorf("--aur-match requires --aur-online")
+			return o, fmt.Errorf("--aur-match requires --full or --aur-online")
 		}
 		if aurMatch != "name" && aurMatch != "version" {
 			return o, fmt.Errorf("--aur-match expects name or version")

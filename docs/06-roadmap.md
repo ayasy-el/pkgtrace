@@ -23,9 +23,16 @@ The Python adapters cover installed CLI tools managed by uv and pipx. Python env
 
 The core v0.3 features and release archives were verified on the Arch host and in a disposable Arch container. The Python fixtures cover damaged metadata, stale executable paths, a broken symlink, an injected package, and PATH shadowing. The [release checklist](release.md) records the measured exact-lookup gap. Profiling the remaining sync database overhead continues after v0.3.
 
+## v0.4 shipped
+
+- Add Go (`GOBIN`/`GOPATH/bin` buildinfo), Cargo (`.crates2.json`/`.crates.toml`), and npm (global `node_modules`) detectors with read-only inspection and executable ownership.
+- Add `-f` / `--full` for full scans (all local detectors, unmanaged discovery on `list`, and opt-in online AUR checks with `vercmp` version comparison).
+- Remove the `-a` shorthand in favor of `-f` / `--full` (keeping `--aur-online`).
+- Sync the manual page with `-v`, `-V`, `-f`, `--aur-online`, interactive `fzf`, and the new detectors.
+
 ## Later releases
 
-- Add npm, Cargo, and Go inventory with the same ownership and coverage rules.
+- Add desktop-launcher ownership, symlink/PATH shadowing explanations, and Flatpak app/runtime typing.
 - Extend AUR discovery to configured cache roots. Test stale checkouts, version freshness, and catalog matches independently of installation provenance.
 - Evaluate a shared column registry and shell completion after the v0.3 output contracts are covered by tests.
 - Add managers and dependency types after documenting their native semantics and testing their coverage.

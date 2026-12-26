@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Add Go (`GOBIN`/`GOPATH/bin` buildinfo), Cargo (`.crates2.json` and `.crates.toml`), and npm (global `node_modules`) detectors with read-only metadata inspection and executable ownership.
+- Add `-f` (`--full`) to run all local detectors, unmanaged discovery (on `list`), and opt-in online AUR checks in one scan.
+- Compare online AUR catalog versions against installed Pacman versions using `vercmp` when available.
+- Remove the `-a` shorthand in favor of `-f` (`--full`). Keep `--aur-online` for targeted AUR-only checks.
+- Sync the manual page with `-v`, `-V`, `-f`, `--aur-online`, interactive `fzf`, and the new developer-tool detectors.
+
 ## 0.3.2
 
 - Add `-v` (`--verbose`), `-V` (`--version`), and `-a` (`--aur-online`) shorthand flags.

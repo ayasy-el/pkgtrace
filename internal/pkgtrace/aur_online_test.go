@@ -62,11 +62,19 @@ func TestAURCatalogNameMatch(t *testing.T) {
 	defer server.Close()
 	p := newPackage("pacman", "system", "example", "example")
 	p.Source, p.Version = ptr("foreign"), ptr("1-1")
-	if err := matchAURCatalog(context.Background(), server.Client(), server.URL, []*Package{p}, true); err != nil {
+	if err := matchAURCatalogWithCompare(context.Background(), server.Client(), server.URL, []*Package{p}, true, func(a, b string) int {
+		if a == "1-1" && b == "2-1" {
+			return -1
+		}
+		return 0
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if str(p.Source) != "AUR" || p.Confidence != "unknown" || str(p.Version) != "1-1" {
 		t.Fatalf("unexpected package: %+v", p)
+	}
+	if len(p.Evidence) == 0 || p.Evidence[len(p.Evidence)-1] != "listed by name in the online AUR catalog at version 2-1 (newer than installed 1-1)" {
+		t.Fatalf("unexpected version comparison evidence: %+v", p.Evidence)
 	}
 	if _, err := parseOptions([]string{"list", "--aur-match", "name"}); err == nil {
 		t.Fatal("name match requires an online opt-in")

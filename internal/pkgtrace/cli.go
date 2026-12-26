@@ -17,10 +17,10 @@ import (
 	"unicode/utf8"
 )
 
-var version = "0.3.2-dev"
+var version = "0.4.0-dev"
 
 func buildVersion() string {
-	if info, ok := debug.ReadBuildInfo(); version == "0.3.2-dev" && ok && strings.HasPrefix(info.Main.Version, "v") {
+	if info, ok := debug.ReadBuildInfo(); version == "0.4.0-dev" && ok && strings.HasPrefix(info.Main.Version, "v") {
 		return strings.TrimPrefix(info.Main.Version, "v")
 	}
 	return version
@@ -47,8 +47,10 @@ Global flags: --json, --plain, --strict, -v/--verbose, --timeout, --no-color
 Inventory: --manager, --source, --scope, --explicit, --since,
            --min-size, --max-size, --sort, --descending, --limit,
            --output, --list-columns, --csv, --no-header, --bytes
-AUR: -a/--aur-online checks foreign package names against the public AUR catalog.
-     --aur-match version requires the installed version for catalog matches.
+AUR / full: -f/--full runs all local detectors, unmanaged discovery, and opt-in
+             online checks (AUR catalog with version comparison).
+             --aur-online checks foreign package names against the public AUR catalog.
+             --aur-match version requires the installed version for catalog matches.
 Portable discovery: repeat --root DIRECTORY
 Interactive: use -i on list or search with fzf installed.
 `
@@ -121,7 +123,7 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 				names = map[string]bool{target: true}
 			}
 		} else {
-			discoveryOptions.managers = []string{"pacman", "uv", "pipx"}
+			discoveryOptions.managers = []string{"pacman", "uv", "pipx", "go", "cargo", "npm"}
 			if _, err := exec.LookPath("pacman"); err == nil {
 				for _, path := range pathCandidates(target) {
 					matches, warnings := ownerPaths(ctx, run, path.path)
@@ -180,7 +182,7 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 		render = func() error { return table(out, []string{"detector", "status", "packages", "coverage"}, rows, o) }
 	case "list", "search":
 		if o.aurOnline {
-			aurOnline(ctx, &e, e.Results.([]*Package), o.aurMatchName)
+			aurOnline(ctx, run, &e, e.Results.([]*Package), o.aurMatchName)
 		}
 		inventory(ctx, run, &e, o)
 		rows := e.Results.([]*Package)
@@ -202,7 +204,7 @@ func Run(parent context.Context, args []string, in io.Reader, out, diagnostics i
 		found := resolve(ctx, run, &e, o.targets[0], o, true, cached)
 		e.Results = found
 		if o.aurOnline {
-			aurOnline(ctx, &e, found, o.aurMatchName)
+			aurOnline(ctx, run, &e, found, o.aurMatchName)
 		}
 		if len(found) == 0 {
 			code = missingTarget(&e, o.targets[0])
