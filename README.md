@@ -47,7 +47,7 @@ ID            pacman:system:bash
 Installs the latest release to `~/.local/bin` after verifying its SHA-256 checksum:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.3.1/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ayasy-el/pkgtrace/v0.3.2/install.sh | sh
 pkgtrace --version
 ```
 
@@ -56,7 +56,7 @@ You can [review `install.sh`](install.sh) or download release archives and check
 ### Install with Go
 
 ```sh
-go install github.com/ayasy-el/pkgtrace/cmd/pkgtrace@v0.3.1
+go install github.com/ayasy-el/pkgtrace/cmd/pkgtrace@v0.3.2
 ```
 
 Installs to `GOBIN`, or `$(go env GOPATH)/bin` if `GOBIN` is unset.

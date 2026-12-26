@@ -17,10 +17,10 @@ import (
 	"unicode/utf8"
 )
 
-var version = "0.3.1-dev"
+var version = "0.3.2-dev"
 
 func buildVersion() string {
-	if info, ok := debug.ReadBuildInfo(); version == "0.3.1-dev" && ok && strings.HasPrefix(info.Main.Version, "v") {
+	if info, ok := debug.ReadBuildInfo(); version == "0.3.2-dev" && ok && strings.HasPrefix(info.Main.Version, "v") {
 		return strings.TrimPrefix(info.Main.Version, "v")
 	}
 	return version

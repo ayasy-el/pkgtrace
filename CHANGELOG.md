@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- Add `-v` (`--verbose`), `-V` (`--version`), and `-a` (`--aur-online`) shorthand flags.
+- Fix interactive `fzf` search dropping package names when combining `--with-nth=2..` with `--nth=2..`.
+- Align interactive `fzf` columns with a pinned header, reverse layout, optional ANSI colors, and `NAME`, `VERSION`, `MANAGER`, `SOURCE`, `REASON`, and `SCOPE` defaults.
+- Pre-fill `fzf` with `--query` on `pkgtrace search QUERY -i` without trimming the inventory (unless `--exact` is passed), and defer `enrichPaths` until a package is selected.
+- Refresh the README with real usage examples and badges, and skip CI on documentation-only changes.
+
 ## 0.3.1
 
 - Enable versioned installs through the public Go module path.

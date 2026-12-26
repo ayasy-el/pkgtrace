@@ -1,6 +1,6 @@
 pkgbase = pkgtrace-bin
 	pkgdesc = Read-only Linux software inventory, executable ownership, and dependency tracing
-	pkgver = 0.3.1
+	pkgver = 0.3.2
 	pkgrel = 1
 	url = https://github.com/ayasy-el/pkgtrace
 	arch = x86_64
@@ -11,12 +11,12 @@ pkgbase = pkgtrace-bin
 	optdepends = fzf: interactive package selection
 	optdepends = python-pipx: pipx tool inventory
 	optdepends = uv: uv tool inventory
-	provides = pkgtrace=0.3.1
+	provides = pkgtrace=0.3.2
 	conflicts = pkgtrace
 	options = !strip
-	source_x86_64 = https://github.com/ayasy-el/pkgtrace/releases/download/v0.3.1/pkgtrace_0.3.1_linux_amd64.tar.gz
-	sha256sums_x86_64 = 91710bc6bb848c33eaa8db8f7202529f4889ec0cc86a10a6408d88cc752cf448
-	source_aarch64 = https://github.com/ayasy-el/pkgtrace/releases/download/v0.3.1/pkgtrace_0.3.1_linux_arm64.tar.gz
-	sha256sums_aarch64 = c2230f27c4035765e033a35c5dfae1fc505298428c5dc5247e774c17efd1f2fa
+	source_x86_64 = https://github.com/ayasy-el/pkgtrace/releases/download/v0.3.2/pkgtrace_0.3.2_linux_amd64.tar.gz
+	sha256sums_x86_64 = 563c4bca4ecc08d167ace6f0af4616c30b47c680641e803e6879550150a655d3
+	source_aarch64 = https://github.com/ayasy-el/pkgtrace/releases/download/v0.3.2/pkgtrace_0.3.2_linux_arm64.tar.gz
+	sha256sums_aarch64 = f85df31aba69ccbda4862e093090e022e70e58bff9100af05bc04affb60b022c
 
 pkgname = pkgtrace-bin
